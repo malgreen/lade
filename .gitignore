@@ -70,3 +70,6 @@ Testing/
 
 # JetBrains
 .idea/
+
+# VSCode
+.vscode/
