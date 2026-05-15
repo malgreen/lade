@@ -18,7 +18,28 @@ set(SDL_STATIC ON)
 FetchContent_Declare(
     sdl
     URL https://github.com/libsdl-org/SDL/archive/refs/tags/release-${SDL_VERSION}.tar.gz
+    EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(sdl)
+include_directories(${sdl_SOURCE_DIR}/include)
 target_link_libraries(LADE PRIVATE SDL3::SDL3)
-target_include_directories(LADE PRIVATE ${sdl_SOURCE_DIR}/include) # sdl_SOURCE_DIR is defined by FetchContent_MakeAvailable
+
+
+# === IMGUI SETUP ===
+set(IMGUI_VERSION 1.92.8)
+FetchContent_Declare(
+    imgui
+    URL https://github.com/ocornut/imgui/archive/refs/tags/v${IMGUI_VERSION}-docking.tar.gz
+)
+FetchContent_MakeAvailable(imgui)
+add_library(IMGUI STATIC 
+${imgui_SOURCE_DIR}/imgui.cpp
+${imgui_SOURCE_DIR}/imgui_demo.cpp
+${imgui_SOURCE_DIR}/imgui_draw.cpp
+${imgui_SOURCE_DIR}/imgui_tables.cpp
+${imgui_SOURCE_DIR}/imgui_widgets.cpp
+${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
+${imgui_SOURCE_DIR}/backends/imgui_impl_sdlgpu3.cpp
+)
+include_directories(${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+target_link_libraries(LADE PRIVATE IMGUI)

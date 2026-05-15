@@ -1,5 +1,8 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <imgui.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlgpu3.h>
 #include <iostream>
 
 int main(int argc, char *argv[]) {
@@ -38,6 +41,23 @@ int main(int argc, char *argv[]) {
         return 1;
     } // TODO: is it the best presentmode for a GUI application?
 
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO &io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+
+    ImGui::StyleColorsDark();
+
+    ImGui_ImplSDL3_InitForSDLGPU(window);
+    ImGui_ImplSDLGPU3_InitInfo init_info{
+        .Device = gpu_device,
+        .ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(gpu_device, window),
+        .MSAASamples = SDL_GPU_SAMPLECOUNT_1,
+        .SwapchainComposition = SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
+        .PresentMode = SDL_GPU_PRESENTMODE_MAILBOX,
+    };
+    ImGui_ImplSDLGPU3_Init(&init_info);
+
     // === main loop === //
     bool quit = false;
     SDL_Event event;
@@ -45,9 +65,13 @@ int main(int argc, char *argv[]) {
     while (!quit) {
         // === events === //
         while (SDL_PollEvent(&event)) {
+            ImGui_ImplSDL3_ProcessEvent(&event);
             switch (event.type) {
             case SDL_EVENT_QUIT:
                 quit = true;
+                break;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                quit = event.window.windowID == SDL_GetWindowID(window);
                 break;
             default:
                 std::cout << "WARN: Unhandled event: " << event.type << std::endl;
@@ -61,8 +85,26 @@ int main(int argc, char *argv[]) {
         }
 
         // === update === //
+        ImGui_ImplSDLGPU3_NewFrame();
+        ImGui_ImplSDL3_NewFrame();
+        ImGui::NewFrame();
+
+        {
+            ImGui::Begin("Window Test");
+            ImGui::Text("This is my text");
+
+            if (ImGui::Button("New Window")) {
+            }
+            
+            ImGui::ShowDemoWindow();
+            ImGui::End();
+        }
 
         // === render === //
+        ImGui::Render();
+        ImDrawData *draw_data = ImGui::GetDrawData();
+        const bool minimized = draw_data->DisplaySize.x <= 0.0f || draw_data->DisplaySize.y <= 0.0f;
+
         SDL_GPUCommandBuffer *gpu_command_buffer = SDL_AcquireGPUCommandBuffer(gpu_device);
         if (gpu_command_buffer == nullptr) {
             std::cerr << "SDL_AcquireGPUCommandBuffer error: " << SDL_GetError() << std::endl;
@@ -75,6 +117,22 @@ int main(int argc, char *argv[]) {
             return 1;
         }
 
+        if (gpu_swapchain_texture && !minimized) {
+            ImGui_ImplSDLGPU3_PrepareDrawData(draw_data, gpu_command_buffer);
+            SDL_GPUColorTargetInfo target_info {
+                .texture = gpu_swapchain_texture,
+                .mip_level = 0,
+                .layer_or_depth_plane = 0,
+                .clear_color = SDL_FColor {.r=0.45f, .g=0.55f, .b=0.60f, .a=1.00f},
+                .load_op = SDL_GPU_LOADOP_CLEAR,
+                .store_op = SDL_GPU_STOREOP_STORE,
+                .cycle = false,
+            };
+            SDL_GPURenderPass *render_pass = SDL_BeginGPURenderPass(gpu_command_buffer, &target_info, 1, nullptr);
+            ImGui_ImplSDLGPU3_RenderDrawData(draw_data, gpu_command_buffer, render_pass);
+            SDL_EndGPURenderPass(render_pass);
+        }
+
         if (!SDL_SubmitGPUCommandBuffer(gpu_command_buffer)) {
             std::cerr << "SDL_SubmitGPUCommandBuffer error: " << SDL_GetError() << std::endl;
             return 1;
@@ -82,6 +140,11 @@ int main(int argc, char *argv[]) {
     }
 
     // === cleanup === //
+    SDL_WaitForGPUIdle(gpu_device);
+    ImGui_ImplSDL3_Shutdown();
+    ImGui_ImplSDLGPU3_Shutdown();
+    ImGui::DestroyContext();
+
     SDL_ReleaseWindowFromGPUDevice(gpu_device, window);
     SDL_DestroyGPUDevice(gpu_device);
     SDL_DestroyWindow(window);
