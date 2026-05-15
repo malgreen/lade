@@ -1,3 +1,5 @@
+#include "SDL3/SDL_events.h"
+#include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <imgui.h>
@@ -46,7 +48,11 @@ int main(int argc, char *argv[]) {
     ImGuiIO &io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-    ImGui::StyleColorsDark();
+    if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
+        ImGui::StyleColorsLight();
+    } else {
+        ImGui::StyleColorsDark();
+    }
 
     ImGui_ImplSDL3_InitForSDLGPU(window);
     ImGui_ImplSDLGPU3_InitInfo init_info{
@@ -67,11 +73,18 @@ int main(int argc, char *argv[]) {
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             switch (event.type) {
-            case SDL_EVENT_QUIT:
-                quit = true;
+            case SDL_EVENT_SYSTEM_THEME_CHANGED:
+                if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
+                    ImGui::StyleColorsLight();
+                } else {
+                    ImGui::StyleColorsDark();
+                }
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 quit = event.window.windowID == SDL_GetWindowID(window);
+                break;
+            case SDL_EVENT_QUIT:
+                quit = true;
                 break;
             default:
                 std::cout << "WARN: Unhandled event: " << event.type << std::endl;
@@ -95,7 +108,7 @@ int main(int argc, char *argv[]) {
 
             if (ImGui::Button("New Window")) {
             }
-            
+
             ImGui::ShowDemoWindow();
             ImGui::End();
         }
@@ -119,11 +132,11 @@ int main(int argc, char *argv[]) {
 
         if (gpu_swapchain_texture && !minimized) {
             ImGui_ImplSDLGPU3_PrepareDrawData(draw_data, gpu_command_buffer);
-            SDL_GPUColorTargetInfo target_info {
+            SDL_GPUColorTargetInfo target_info{
                 .texture = gpu_swapchain_texture,
                 .mip_level = 0,
                 .layer_or_depth_plane = 0,
-                .clear_color = SDL_FColor {.r=0.45f, .g=0.55f, .b=0.60f, .a=1.00f},
+                .clear_color = SDL_FColor{.r = 0.45f, .g = 0.55f, .b = 0.60f, .a = 1.00f},
                 .load_op = SDL_GPU_LOADOP_CLEAR,
                 .store_op = SDL_GPU_STOREOP_STORE,
                 .cycle = false,

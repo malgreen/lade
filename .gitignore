@@ -73,3 +73,6 @@ Testing/
 
 # VSCode
 .vscode/
+
+# ImGui
+imgui.ini
