@@ -7,6 +7,8 @@
 #include <imgui_impl_sdlgpu3.h>
 #include <iostream>
 
+#include "gui.h"
+
 int main(int argc, char *argv[]) {
     // === init === //
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -47,12 +49,7 @@ int main(int argc, char *argv[]) {
     ImGui::CreateContext();
     ImGuiIO &io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-
-    if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
-        ImGui::StyleColorsLight();
-    } else {
-        ImGui::StyleColorsDark();
-    }
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
     ImGui_ImplSDL3_InitForSDLGPU(window);
     ImGui_ImplSDLGPU3_InitInfo init_info{
@@ -68,6 +65,13 @@ int main(int argc, char *argv[]) {
     bool quit = false;
     SDL_Event event;
 
+    if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
+        ImGui::StyleColorsLight();
+    } else {
+        ImGui::StyleColorsDark();
+    }
+
+    bool first_frame = true;
     while (!quit) {
         // === events === //
         while (SDL_PollEvent(&event)) {
@@ -102,16 +106,12 @@ int main(int argc, char *argv[]) {
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
 
-        {
-            ImGui::Begin("Window Test");
-            ImGui::Text("This is my text");
-
-            if (ImGui::Button("New Window")) {
-            }
-
-            ImGui::ShowDemoWindow();
-            ImGui::End();
+        if (first_frame) {
+            LADE::layout();
+            first_frame = false;
         }
+
+        LADE::gui();
 
         // === render === //
         ImGui::Render();

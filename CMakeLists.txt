@@ -8,7 +8,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # === PROJECT SETUP ===
 project(LADE VERSION "0.1.0")
-add_executable(LADE src/main.cpp)
+add_executable(LADE 
+    src/main.cpp
+    src/gui.cpp
+)
 
 
 # === SDL SETUP ===
@@ -33,13 +36,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(imgui)
 add_library(IMGUI STATIC 
-${imgui_SOURCE_DIR}/imgui.cpp
-${imgui_SOURCE_DIR}/imgui_demo.cpp
-${imgui_SOURCE_DIR}/imgui_draw.cpp
-${imgui_SOURCE_DIR}/imgui_tables.cpp
-${imgui_SOURCE_DIR}/imgui_widgets.cpp
-${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
-${imgui_SOURCE_DIR}/backends/imgui_impl_sdlgpu3.cpp
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_demo.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_sdlgpu3.cpp
 )
 include_directories(${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(LADE PRIVATE IMGUI)
