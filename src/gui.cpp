@@ -1,8 +1,10 @@
 #include "gui.h"
+
 #include "imgui.h"
 #include "imgui_internal.h"
 #include <filesystem>
 #include <iostream>
+#include <mutex>
 
 using namespace ImGui;
 namespace fs = std::filesystem;
@@ -34,36 +36,38 @@ void menu_bar() {
     }
 }
 
-void file_tree_entry(fs::path path) {
-    for (auto &entry : fs::directory_iterator(path)) {
-        auto is_directory = entry.is_directory();
+void file_tree_entry(DirectoryEntryWithChildren directory_entry) {
+    auto is_directory = directory_entry.entry.is_directory();
 
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanFullWidth;
-        if (!is_directory) {
-            flags |= ImGuiTreeNodeFlags_Leaf;
-        }
-
-        if (TreeNodeEx(entry.path().filename().string().c_str(), flags)) { // TODO: surely the name can be converted in a less awful way...
-            if (is_directory) {
-                file_tree_entry(entry.path());
-            } else {
+    ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanFullWidth;
+    if (!is_directory) {
+        flags |= ImGuiTreeNodeFlags_Leaf;
+    }
+    if (TreeNodeEx(directory_entry.entry.path().filename().string().c_str(), flags)) { // TODO: surely the name can be converted in a less awful way...
+        if (is_directory) {
+            for (auto &child : directory_entry.children.value_or({})) {
+                file_tree_entry(child);
             }
-            TreePop();
+        } else {
         }
+        TreePop();
     }
 }
 
-void file_tree() {
+void file_tree(State *state) {
     // TODO: this iterates directories and renders them every frame - maybe it should only iterate directories every second?
     Begin(WINDOW_FILE_TREE);
     {
-        file_tree_entry(fs::current_path());
+        std::lock_guard lock(state->project_files_mutex);
+        for (auto &directory_entry : state->project_files) {
+            file_tree_entry(directory_entry);
+        }
     }
     End();
 }
 
 /// Builds the GUI - should be called every frame in the main loop.
-void gui() {
+void gui(State *state) {
     menu_bar();
 
     DockSpaceOverViewport(DOCKSPACE_ROOT_ID, GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
@@ -74,7 +78,8 @@ void gui() {
     // SetNextWindowViewport(viewport->ID);
     // Begin("root", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBringToFrontOnFocus);
     {
-        file_tree();
+        file_tree(state);
+
         Begin("TEMP");
         End();
     }

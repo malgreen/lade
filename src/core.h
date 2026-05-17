@@ -1,0 +1,35 @@
+#ifndef __CORE_H__
+#define __CORE_H__
+
+#include "SDL3/SDL_timer.h"
+#include <cstdint>
+#include <filesystem>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <vector>
+
+
+namespace LADE {
+
+const uint32_t PROJECT_FILES_ITERATION_INTERVAL_MS = 1000;
+
+struct DirectoryEntryWithChildren {
+    std::filesystem::directory_entry entry;
+    std::optional<std::vector<DirectoryEntryWithChildren>> children;
+};
+
+struct State {
+    std::string project_name;
+    std::filesystem::path project_path;
+    std::vector<DirectoryEntryWithChildren> project_files; 
+    std::mutex project_files_mutex;
+};
+
+std::vector<DirectoryEntryWithChildren> iterate_directory_at_path(std::filesystem::path path);
+
+uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uint32_t interval);
+
+} // namespace LADE
+
+#endif // __CORE_H__

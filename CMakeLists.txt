@@ -11,6 +11,7 @@ project(LADE VERSION "0.1.0")
 add_executable(LADE 
     src/main.cpp
     src/gui.cpp
+    src/core.cpp
 )
 
 

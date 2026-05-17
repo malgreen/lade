@@ -1,4 +1,5 @@
 #include "SDL3/SDL_events.h"
+#include "SDL3/SDL_timer.h"
 #include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -7,6 +8,7 @@
 #include <imgui_impl_sdlgpu3.h>
 #include <iostream>
 
+#include "core.h"
 #include "gui.h"
 
 int main(int argc, char *argv[]) {
@@ -62,6 +64,16 @@ int main(int argc, char *argv[]) {
     ImGui_ImplSDLGPU3_Init(&init_info);
 
     // === main loop === //
+
+    auto cur_path = std::filesystem::current_path();
+    LADE::State state{
+        .project_name = cur_path.filename().string(),
+        .project_path = cur_path,
+        .project_files = LADE::iterate_directory_at_path(cur_path),
+    }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
+
+    SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
+
     bool quit = false;
     SDL_Event event;
 
@@ -111,7 +123,7 @@ int main(int argc, char *argv[]) {
             first_frame = false;
         }
 
-        LADE::gui();
+        LADE::gui(&state);
 
         // === render === //
         ImGui::Render();
@@ -153,6 +165,8 @@ int main(int argc, char *argv[]) {
     }
 
     // === cleanup === //
+    SDL_RemoveTimer(project_files_iteration_timer);
+
     SDL_WaitForGPUIdle(gpu_device);
     ImGui_ImplSDL3_Shutdown();
     ImGui_ImplSDLGPU3_Shutdown();
