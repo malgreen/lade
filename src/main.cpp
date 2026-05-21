@@ -17,8 +17,13 @@ int main(int argc, char *argv[]) {
         std::cerr << "SDL_Init error: " << SDL_GetError() << std::endl;
         return 1;
     }
+    
+    // TODO: remember dimensions between launches
+    auto gui_scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
+    auto window_width = static_cast<int>(gui_scale * 1280);
+    auto window_height = static_cast<int>(gui_scale * 720);
 
-    SDL_Window *window = SDL_CreateWindow("LADE", 1280, 720, SDL_WINDOW_RESIZABLE);
+    auto *window = SDL_CreateWindow("LADE", window_width, window_height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (window == nullptr) {
         std::cerr << "SDL_CreateWindow error: " << SDL_GetError() << std::endl;
         return 1;
@@ -82,6 +87,10 @@ int main(int argc, char *argv[]) {
     } else {
         ImGui::StyleColorsDark();
     }
+
+    auto &style = ImGui::GetStyle();
+    style.ScaleAllSizes(gui_scale);
+    style.FontScaleDpi = gui_scale;
 
     bool first_frame = true;
     while (!quit) {
