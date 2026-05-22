@@ -1,6 +1,7 @@
 # TODO
 
-- use custom fonts (i.e. nerd fonts because we need icons)
+- use imgui freetype
+- add licenses for dependencies
 - use ImGuiColorTextEdit
 - open files when clicking on them
 - set up a decent way to create custom LanguageDefinitions (for syntax highlighting)

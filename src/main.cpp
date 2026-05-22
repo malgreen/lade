@@ -1,4 +1,5 @@
 #include "SDL3/SDL_events.h"
+#include "SDL3/SDL_filesystem.h"
 #include "SDL3/SDL_timer.h"
 #include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
@@ -17,7 +18,7 @@ int main(int argc, char *argv[]) {
         std::cerr << "SDL_Init error: " << SDL_GetError() << std::endl;
         return 1;
     }
-    
+
     // TODO: remember dimensions between launches
     auto gui_scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     auto window_width = static_cast<int>(gui_scale * 1280);
@@ -57,6 +58,7 @@ int main(int argc, char *argv[]) {
     ImGuiIO &io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    auto *gui_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "ArimoNerdFont-Regular.ttf").c_str(), 15.0f);
 
     ImGui_ImplSDL3_InitForSDLGPU(window);
     ImGui_ImplSDLGPU3_InitInfo init_info{
@@ -75,6 +77,7 @@ int main(int argc, char *argv[]) {
         .project_name = cur_path.filename().string(),
         .project_path = cur_path,
         .project_files = LADE::iterate_directory_at_path(cur_path),
+        .gui_font = gui_font,
     }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
 
     SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);

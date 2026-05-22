@@ -12,7 +12,7 @@ namespace fs = std::filesystem;
 namespace LADE {
 
 // widget names
-const auto WINDOW_FILE_TREE = "f";
+const auto WINDOW_FILE_TREE = "";
 
 // widget IDs
 static ImGuiID DOCKSPACE_ROOT_ID = 0; // set during layout()
@@ -21,11 +21,16 @@ static ImGuiID DOCK_RIGHT_ID = 0;     // set during layout()
 
 void menu_bar() {
     if (BeginMainMenuBar()) {
-        if (BeginMenu("File")) {
-            if (MenuItem("Open", "Ctrl+O")) {
+        if (BeginMenu("File")) {
+            if (MenuItem("New File", "Ctrl+N")) {
                 std::cout << "hello" << std::endl;
             }
-            if (MenuItem("Save", "Ctrl+S")) {
+            if (MenuItem("Open File", "Ctrl+O")) {
+                std::cout << "hello" << std::endl;
+            }
+            if (MenuItem("Save File", "Ctrl+S")) {
+            }
+            if (MenuItem("Save All", "Ctrl+Shift+S")) {
             }
             EndMenu();
         }
@@ -49,6 +54,7 @@ void file_tree_entry(DirectoryEntryWithChildren directory_entry) {
                 file_tree_entry(child);
             }
         } else {
+            // open file here
         }
         TreePop();
     }

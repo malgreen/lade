@@ -47,3 +47,20 @@ add_library(IMGUI STATIC
 )
 include_directories(${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(LADE PRIVATE IMGUI)
+
+
+# === FONTS === 
+set(ARIMO_FONT_VERSION 3.4.0)
+FetchContent_Declare(
+    arimo
+    URL https://github.com/ryanoasis/nerd-fonts/releases/download/v${ARIMO_FONT_VERSION}/Arimo.zip
+)
+FetchContent_MakeAvailable(arimo)
+add_custom_target(ARIMO ALL
+    COMMAND ${CMAKE_COMMAND} -E copy 
+    ${arimo_SOURCE_DIR}/ArimoNerdFont-Regular.ttf
+    ${PROJECT_BINARY_DIR}
+    COMMENT "Copying ArimoNerdFont to build..."
+)
+add_dependencies(LADE ARIMO)
+
