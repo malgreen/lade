@@ -1,5 +1,6 @@
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_filesystem.h"
+#include "SDL3/SDL_gpu.h"
 #include "SDL3/SDL_timer.h"
 #include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
@@ -48,17 +49,18 @@ int main(int argc, char *argv[]) {
         std::cerr << "SDL_ClaimWindowForGPUDevice error: " << SDL_GetError() << std::endl;
         return 1;
     }
-    if (!SDL_SetGPUSwapchainParameters(gpu_device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_MAILBOX)) {
+    if (!SDL_SetGPUSwapchainParameters(gpu_device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC)) {
         std::cerr << "SDL_SetGPUSwapchainParameters error: " << SDL_GetError() << std::endl;
         return 1;
-    } // TODO: is it the best presentmode for a GUI application?
+    } // TODO: is it the best presentmode for a GUI application? either VSync or Mailbox + Framerate cap
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO &io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    auto *gui_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "ArimoNerdFont-Regular.ttf").c_str(), 15.0f);
+    auto *gui_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "ArimoNerdFont-Regular.ttf").c_str(), 16.0f);
+    auto *buffer_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "IosevkaNerdFont-Regular.ttf").c_str());
 
     ImGui_ImplSDL3_InitForSDLGPU(window);
     ImGui_ImplSDLGPU3_InitInfo init_info{
@@ -66,7 +68,7 @@ int main(int argc, char *argv[]) {
         .ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(gpu_device, window),
         .MSAASamples = SDL_GPU_SAMPLECOUNT_1,
         .SwapchainComposition = SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
-        .PresentMode = SDL_GPU_PRESENTMODE_MAILBOX,
+        .PresentMode = SDL_GPU_PRESENTMODE_VSYNC,
     };
     ImGui_ImplSDLGPU3_Init(&init_info);
 
@@ -78,6 +80,9 @@ int main(int argc, char *argv[]) {
         .project_path = cur_path,
         .project_files = LADE::iterate_directory_at_path(cur_path),
         .gui_font = gui_font,
+        .text_buffer_font = buffer_font,
+        .open_text_buffers = {},
+        .most_recent_text_buffer = nullptr,
     }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
 
     SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
@@ -101,11 +106,21 @@ int main(int argc, char *argv[]) {
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             switch (event.type) {
+            case SDL_EVENT_KEY_DOWN:
+            case SDL_EVENT_KEY_UP:
+                if (io.WantCaptureKeyboard) {
+                    // according to https://github.com/ocornut/imgui/blob/master/examples/example_sdl3_sdlgpu3/main.cpp
+                    break;
+                }
+                break;
             case SDL_EVENT_SYSTEM_THEME_CHANGED:
                 if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
                     ImGui::StyleColorsLight();
                 } else {
                     ImGui::StyleColorsDark();
+                }
+                for (auto *buf : state.open_text_buffers) {
+                    buf->editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
                 }
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -160,7 +175,7 @@ int main(int argc, char *argv[]) {
                 .texture = gpu_swapchain_texture,
                 .mip_level = 0,
                 .layer_or_depth_plane = 0,
-                .clear_color = SDL_FColor{.r = 0.45f, .g = 0.55f, .b = 0.60f, .a = 1.00f},
+                .clear_color = SDL_FColor{.r = 0.39f, .g = 0.58f, .b = 0.93f, .a = 1.00f},
                 .load_op = SDL_GPU_LOADOP_CLEAR,
                 .store_op = SDL_GPU_STOREOP_STORE,
                 .cycle = false,

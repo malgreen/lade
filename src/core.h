@@ -3,6 +3,7 @@
 
 #include "SDL3/SDL_timer.h"
 #include "imgui.h"
+#include <TextEditor.h>
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
@@ -19,18 +20,28 @@ struct DirectoryEntryWithChildren {
     std::optional<std::vector<DirectoryEntryWithChildren>> children;
 };
 
+struct FileTextBuffer {
+    std::filesystem::directory_entry file;
+    TextEditor editor;
+    std::string editor_window_name; // TODO: maybe change to c string?
+};
+
 struct State {
     std::string project_name;
     std::filesystem::path project_path;
     std::vector<DirectoryEntryWithChildren> project_files;
     std::mutex project_files_mutex;
     ImFont *gui_font;
-    ImFont *buffer_font;
+    ImFont *text_buffer_font;
+    std::vector<FileTextBuffer *> open_text_buffers;
+    FileTextBuffer *most_recent_text_buffer;
 };
 
 std::vector<DirectoryEntryWithChildren> iterate_directory_at_path(std::filesystem::path path);
 
 uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uint32_t interval);
+
+void save_editor_content_to_file(TextEditor &editor, std::filesystem::directory_entry &file);
 
 } // namespace LADE
 

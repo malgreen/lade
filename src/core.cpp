@@ -1,8 +1,9 @@
 #include "core.h"
 #include <filesystem>
+#include <fstream>
+#include <iostream>
 #include <mutex>
 #include <optional>
-#include <iostream>
 
 using namespace std;
 namespace fs = filesystem;
@@ -26,6 +27,17 @@ uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uin
     scoped_lock lock(casted_state->project_files_mutex);
     casted_state->project_files = iterate_directory_at_path(casted_state->project_path);
     return PROJECT_FILES_ITERATION_INTERVAL_MS;
+}
+
+void save_editor_content_to_file(TextEditor &editor, std::filesystem::directory_entry &file) {
+    auto file_stream = std::ofstream(file.path(), std::ofstream::trunc);
+    if (!file_stream.good()) {
+        std::cerr << "broken file stream" << std::endl;
+        return;
+    }
+
+    file_stream << editor.GetText();
+    file_stream.close();
 }
 
 } // namespace LADE
