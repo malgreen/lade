@@ -138,8 +138,8 @@ void file_tree_entry(State *state, DirectoryEntryWithChildren directory_entry) {
         flags |= ImGuiTreeNodeFlags_Leaf;
     }
     if (TreeNodeEx(directory_entry.entry.path().filename().string().c_str(), flags)) { // TODO: surely the name can be converted in a less awful way...
-        if (is_directory) {
-            for (auto &child : directory_entry.children.value_or({})) {
+        if (is_directory && directory_entry.children != std::nullopt) {
+            for (auto &child : directory_entry.children.value()) {
                 file_tree_entry(state, child);
             }
         } else {
