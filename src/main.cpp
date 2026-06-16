@@ -75,16 +75,18 @@ int main(int argc, char *argv[]) {
     // === main loop === //
 
     auto cur_path = std::filesystem::current_path();
+    // auto iter_result = LADE::iterate_directory_at_path(&cur_path);
     LADE::State state{
         .project_name = cur_path.filename().string(),
         .project_path = cur_path,
-        .project_files = LADE::iterate_directory_at_path(cur_path),
+        // .project_files = get<std::vector<std::filesystem::directory_entry>>(iter_result),
+        // .project_files_map = get<std::map<const std::filesystem::path *, std::vector<std::filesystem::directory_entry *>>>(iter_result),
         .gui_font = gui_font,
         .text_buffer_font = buffer_font,
         .open_text_buffers = {},
         .most_recent_text_buffer = nullptr,
     }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
-
+    LADE::project_files_iteration_callback(&state, 0, 0);
     SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
 
     bool quit = false;

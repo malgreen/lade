@@ -130,21 +130,26 @@ void text_buffer_window(State *state, FileTextBuffer *buffer) {
     End();
 }
 
-void file_tree_entry(State *state, DirectoryEntryWithChildren directory_entry) {
-    auto is_directory = directory_entry.entry.is_directory();
+void file_tree_entry(State *state, fs::directory_entry &dir_entry) {
+    auto is_directory = dir_entry.is_directory();
 
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanFullWidth;
     if (!is_directory) {
         flags |= ImGuiTreeNodeFlags_Leaf;
     }
-    if (TreeNodeEx(directory_entry.entry.path().filename().string().c_str(), flags)) { // TODO: surely the name can be converted in a less awful way...
-        if (is_directory && directory_entry.children != std::nullopt) {
-            for (auto &child : directory_entry.children.value()) {
-                file_tree_entry(state, child);
+    if (TreeNodeEx(dir_entry.path().filename().string().c_str(), flags)) { // TODO: surely the name can be converted in a less awful way...
+        if (is_directory) {
+            for (auto *child_entry : state->project_files_map[&dir_entry.path()]) {
+                file_tree_entry(state, *child_entry);
             }
+            // for (auto &other_entry : state->project_files) {
+            //     if (other_entry.path().parent_path() == dir_entry.path()) {
+            //         file_tree_entry(state, other_entry);
+            //     }
+            // }
         } else {
             if (ImGui::IsItemClicked()) {
-                get_text_buffer_for_file(state, directory_entry.entry);
+                get_text_buffer_for_file(state, dir_entry);
             }
         }
         TreePop();
@@ -156,9 +161,14 @@ void file_tree_window(State *state) {
     Begin(WINDOW_FILE_TREE);
     {
         std::lock_guard lock(state->project_files_mutex);
-        for (auto &directory_entry : state->project_files) {
-            file_tree_entry(state, directory_entry);
+        for (auto *entry : state->project_files_map[&state->project_path]) {
+            file_tree_entry(state, *entry);
         }
+        // for (auto &entry : state->project_files) {
+        //     if (entry.path().parent_path() == state->project_path) {
+        //         file_tree_entry(state, entry);
+        //     }
+        // }
     }
     End();
 }
