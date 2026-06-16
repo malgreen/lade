@@ -78,7 +78,6 @@ int main(int argc, char *argv[]) {
     LADE::State state{
         .project_name = cur_path.filename().string(),
         .project_path = cur_path,
-        .project_files = LADE::iterate_directory_at_path(cur_path),
         .gui_font = gui_font,
         .text_buffer_font = buffer_font,
         .open_text_buffers = {},
@@ -95,7 +94,6 @@ int main(int argc, char *argv[]) {
     style.ScaleAllSizes(gui_scale);
     style.FontScaleDpi = gui_scale;
     
-    SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
     auto target_fps = LADE::get_target_fps();
     uint64_t ticks = 0, dt = 0;
     bool first_frame = true;
@@ -199,7 +197,6 @@ int main(int argc, char *argv[]) {
     }
 
     // === cleanup === //
-    SDL_RemoveTimer(project_files_iteration_timer);
 
     SDL_WaitForGPUIdle(gpu_device);
     ImGui_ImplSDL3_Shutdown();
