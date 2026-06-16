@@ -61,7 +61,7 @@ void menu_bar(State *state) {
     }
 }
 
-void get_text_buffer_for_file(State *state, fs::directory_entry file) {
+void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     static const bool TABS = true;
 
     FileTextBuffer *buffer = nullptr;
@@ -130,7 +130,7 @@ void text_buffer_window(State *state, FileTextBuffer *buffer) {
     End();
 }
 
-void file_tree_entry(State *state, DirectoryEntryWithChildren directory_entry) {
+void file_tree_entry(State *state, DirectoryEntryWithChildren &directory_entry) {
     auto is_directory = directory_entry.entry.is_directory();
 
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanFullWidth;
@@ -152,7 +152,6 @@ void file_tree_entry(State *state, DirectoryEntryWithChildren directory_entry) {
 }
 
 void file_tree_window(State *state) {
-    // TODO: the current way of doing this is kind of slow...
     Begin(WINDOW_FILE_TREE);
     {
         std::lock_guard lock(state->project_files_mutex);
