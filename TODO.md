@@ -1,5 +1,6 @@
 # TODO
 
+- somehow fix directory iteration performance
 - show if a file is not saved?
 - implement font scaling for editor
 - use MenuItemEx instead of MenuItem
@@ -21,5 +22,4 @@
 
 - separate into functions (init_sdl, init_imgui, exit)
 - (maybe) use [SDL3 main callbacks](https://wiki.libsdl.org/SDL3/README-main-functions)
-- (maybe) don't iterate directories every frame (cache in state? this was previously done)
 

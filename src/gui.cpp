@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <mutex>
 
 using namespace ImGui;
 namespace fs = std::filesystem;
@@ -129,21 +130,21 @@ void text_buffer_window(State *state, FileTextBuffer *buffer) {
     End();
 }
 
-void file_tree_entry(State *state, fs::directory_entry const &directory_entry) {
-    auto is_directory = directory_entry.is_directory();
+void file_tree_entry(State *state, DirectoryEntryWithChildren directory_entry) {
+    auto is_directory = directory_entry.entry.is_directory();
 
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanFullWidth;
     if (!is_directory) {
         flags |= ImGuiTreeNodeFlags_Leaf;
     }
-    if (TreeNodeEx(directory_entry.path().filename().string().c_str(), flags)) { // TODO: surely the name can be converted in a less awful way...
-        if (is_directory) {
-            for (auto &directory_entry : fs::directory_iterator(directory_entry)) {
-                file_tree_entry(state, directory_entry);
+    if (TreeNodeEx(directory_entry.entry.path().filename().string().c_str(), flags)) { // TODO: surely the name can be converted in a less awful way...
+        if (is_directory && directory_entry.children != std::nullopt) {
+            for (auto &child : directory_entry.children.value()) {
+                file_tree_entry(state, child);
             }
         } else {
             if (ImGui::IsItemClicked()) {
-                get_text_buffer_for_file(state, directory_entry);
+                get_text_buffer_for_file(state, directory_entry.entry);
             }
         }
         TreePop();
@@ -151,9 +152,11 @@ void file_tree_entry(State *state, fs::directory_entry const &directory_entry) {
 }
 
 void file_tree_window(State *state) {
+    // TODO: the current way of doing this is kind of slow...
     Begin(WINDOW_FILE_TREE);
     {
-        for (auto &directory_entry : fs::directory_iterator(state->project_path)) {
+        std::lock_guard lock(state->project_files_mutex);
+        for (auto &directory_entry : state->project_files) {
             file_tree_entry(state, directory_entry);
         }
     }
