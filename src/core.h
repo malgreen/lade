@@ -43,6 +43,8 @@ uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uin
 
 void save_editor_content_to_file(TextEditor &editor, std::filesystem::directory_entry &file);
 
+uint16_t get_target_fps();
+
 } // namespace LADE
 
 #endif // __CORE_H__

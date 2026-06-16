@@ -1,10 +1,12 @@
 # TODO
 
+- somehow fix directory iteration performance
+- show if a file is not saved?
+- implement font scaling for editor
 - use MenuItemEx instead of MenuItem
 - use BeginMenuEx insteado of BeginMenu
 - implement New File and Open File
 - remember window size
-- implement font scaling for editor
 - implement ctrl+backspace = delete word for editor
 - add licenses for dependencies
 - decide how to deal with opening/saving files... it could be smarter to have a constantly loaded stream of a file, and then write to it? or maybe just autosave...
@@ -20,3 +22,4 @@
 
 - separate into functions (init_sdl, init_imgui, exit)
 - (maybe) use [SDL3 main callbacks](https://wiki.libsdl.org/SDL3/README-main-functions)
+

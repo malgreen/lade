@@ -49,7 +49,7 @@ int main(int argc, char *argv[]) {
         std::cerr << "SDL_ClaimWindowForGPUDevice error: " << SDL_GetError() << std::endl;
         return 1;
     }
-    if (!SDL_SetGPUSwapchainParameters(gpu_device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC)) {
+    if (!SDL_SetGPUSwapchainParameters(gpu_device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_MAILBOX)) {
         std::cerr << "SDL_SetGPUSwapchainParameters error: " << SDL_GetError() << std::endl;
         return 1;
     } // TODO: is it the best presentmode for a GUI application? either VSync or Mailbox + Framerate cap
@@ -68,7 +68,7 @@ int main(int argc, char *argv[]) {
         .ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(gpu_device, window),
         .MSAASamples = SDL_GPU_SAMPLECOUNT_1,
         .SwapchainComposition = SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
-        .PresentMode = SDL_GPU_PRESENTMODE_VSYNC,
+        .PresentMode = SDL_GPU_PRESENTMODE_MAILBOX,
     };
     ImGui_ImplSDLGPU3_Init(&init_info);
 
@@ -85,23 +85,28 @@ int main(int argc, char *argv[]) {
         .most_recent_text_buffer = nullptr,
     }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
 
-    SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
-
-    bool quit = false;
-    SDL_Event event;
-
     if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
         ImGui::StyleColorsLight();
     } else {
         ImGui::StyleColorsDark();
     }
-
+    
     auto &style = ImGui::GetStyle();
     style.ScaleAllSizes(gui_scale);
     style.FontScaleDpi = gui_scale;
-
+    
+    SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
+    auto target_fps = LADE::get_target_fps();
+    uint64_t ticks = 0, dt = 0;
     bool first_frame = true;
+    
+    SDL_Event event;
+    bool quit = false;
+
+
     while (!quit) {
+        ticks = SDL_GetTicksNS();
+
         // === events === //
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
@@ -149,7 +154,6 @@ int main(int argc, char *argv[]) {
             LADE::layout();
             first_frame = false;
         }
-
         LADE::gui(&state);
 
         // === render === //
@@ -188,7 +192,10 @@ int main(int argc, char *argv[]) {
         if (!SDL_SubmitGPUCommandBuffer(gpu_command_buffer)) {
             std::cerr << "SDL_SubmitGPUCommandBuffer error: " << SDL_GetError() << std::endl;
             return 1;
-        }
+        } 
+
+        dt = SDL_GetTicksNS() - ticks;
+        SDL_DelayPrecise(1'000'000'000 / target_fps - dt);
     }
 
     // === cleanup === //
