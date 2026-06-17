@@ -124,7 +124,7 @@ int main(int argc, char *argv[]) {
                 } else {
                     ImGui::StyleColorsDark();
                 }
-                for (auto *buf : state.open_text_buffers) {
+                for (auto &buf : state.open_text_buffers) {
                     buf->editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
                 }
                 break;

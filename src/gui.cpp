@@ -36,12 +36,12 @@ void menu_bar(State *state) {
             if (MenuItem("Open File", "Ctrl+O")) {
                 std::cout << "hello" << std::endl;
             }
-            auto *most_recent_text_buffer = state->most_recent_text_buffer;
+            auto &most_recent_text_buffer = state->most_recent_text_buffer;
             if (MenuItem("Save File", "Ctrl+S", false, most_recent_text_buffer != nullptr)) {
                 save_editor_content_to_file(most_recent_text_buffer->editor, most_recent_text_buffer->file);
             }
             if (MenuItem("Save All", "Ctrl+Shift+S", false, state->open_text_buffers.size() > 0)) {
-                for (auto *buf : state->open_text_buffers) {
+                for (auto &buf : state->open_text_buffers) {
                     save_editor_content_to_file(buf->editor, buf->file);
                 }
             }
@@ -64,10 +64,10 @@ void menu_bar(State *state) {
 void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     static const bool TABS = true;
 
-    FileTextBuffer *buffer = nullptr;
+    std::shared_ptr<FileTextBuffer> buffer = nullptr;
 
     // no matter what, we should just look if there is an existing buffer for same file. if one is found, just set focus to it.
-    for (auto *buf : state->open_text_buffers) {
+    for (auto &buf : state->open_text_buffers) {
         if (buf->file == file) {
             buffer = buf;
             break;
@@ -86,11 +86,11 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     if (buffer == nullptr) { // i.e. there are no open text editors, or we are not using tabs
         auto editor = TextEditor();
         editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
-        buffer = new FileTextBuffer{
-            .file = file,
-            .editor = editor,
-            .editor_window_name = file.path().filename().string(),
-        };
+        buffer = std::make_shared<FileTextBuffer>();
+        buffer->file = file;
+        buffer->editor = editor,
+        buffer->editor_window_name = file.path().filename().string(),
+        
         state->open_text_buffers.push_back(buffer);
     } else {
         buffer->file = file;
@@ -112,7 +112,7 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     SetWindowFocus(buffer->editor_window_name.c_str());
 }
 
-void text_buffer_window(State *state, FileTextBuffer *buffer) {
+void text_buffer_window(State *state, std::shared_ptr<FileTextBuffer> buffer) {
     Begin(buffer->editor_window_name.c_str());
     // TODO: SDL3 requirement? see https://github.com/ocornut/imgui/issues/8584
     // could also be necessary that this moves to line 770 of `TextEditor.cpp`
@@ -143,7 +143,7 @@ void file_tree_entry(State *state, DirectoryEntryWithChildren &directory_entry) 
                 file_tree_entry(state, child);
             }
         } else {
-            if (ImGui::IsItemClicked()) {
+            if (ImGui::IsItemActivated()) {
                 get_text_buffer_for_file(state, directory_entry.entry);
             }
         }
@@ -163,7 +163,7 @@ void file_tree_window(State *state) {
 }
 
 void shortcuts(State *state) {
-    auto *most_recent_text_buffer = state->most_recent_text_buffer;
+    auto &most_recent_text_buffer = state->most_recent_text_buffer;
     if (state->most_recent_text_buffer != nullptr) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
             save_editor_content_to_file(most_recent_text_buffer->editor, most_recent_text_buffer->file);
@@ -172,7 +172,7 @@ void shortcuts(State *state) {
 
     if (state->open_text_buffers.size() > 0) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S)) {
-            for (auto *buf : state->open_text_buffers) {
+            for (auto &buf : state->open_text_buffers) {
                 save_editor_content_to_file(buf->editor, buf->file);
             }
         }
@@ -188,7 +188,7 @@ void gui(State *state) {
 
     file_tree_window(state);
 
-    for (auto open_text_buffer : state->open_text_buffers) {
+    for (auto &open_text_buffer : state->open_text_buffers) {
         text_buffer_window(state, open_text_buffer);
     }
 

@@ -33,8 +33,8 @@ struct State {
     std::mutex project_files_mutex;
     ImFont *gui_font;
     ImFont *text_buffer_font;
-    std::vector<FileTextBuffer *> open_text_buffers;
-    FileTextBuffer *most_recent_text_buffer;
+    std::vector<std::shared_ptr<FileTextBuffer>> open_text_buffers;
+    std::shared_ptr<FileTextBuffer> most_recent_text_buffer;
 };
 
 std::vector<DirectoryEntryWithChildren> iterate_directory_at_path(std::filesystem::path path);
