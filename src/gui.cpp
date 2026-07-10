@@ -6,9 +6,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include <filesystem>
-#include <fstream>
 #include <iostream>
-#include <iterator>
 #include <mutex>
 
 using namespace ImGui;
@@ -38,11 +36,11 @@ void menu_bar(State *state) {
             }
             auto &most_recent_text_buffer = state->most_recent_text_buffer;
             if (MenuItem("Save File", "Ctrl+S", false, most_recent_text_buffer != nullptr)) {
-                save_editor_content_to_file(most_recent_text_buffer->editor, most_recent_text_buffer->file);
+                save_file_buffer_to_file(*most_recent_text_buffer);
             }
             if (MenuItem("Save All", "Ctrl+Shift+S", false, state->open_text_buffers.size() > 0)) {
                 for (auto &buf : state->open_text_buffers) {
-                    save_editor_content_to_file(buf->editor, buf->file);
+                    save_file_buffer_to_file(*buf);
                 }
             }
             EndMenu();
@@ -88,31 +86,33 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
         editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
         buffer = std::make_shared<FileTextBuffer>();
         buffer->file = file;
-        buffer->editor = editor,
-        buffer->editor_window_name = file.path().filename().string(),
-        
+        buffer->editor = editor;
         state->open_text_buffers.push_back(buffer);
     } else {
         buffer->file = file;
-        buffer->editor_window_name = file.path().filename().string();
     }
-
-    // actual file content stuff
-    // TODO: move to core.cpp?
-    std::ifstream file_stream(buffer->file.path());
-    if (!file_stream.good()) {
-        std::cerr << "broken file stream" << std::endl;
-        return;
-    }
-    std::string file_content{std::istreambuf_iterator<char>(file_stream), std::istreambuf_iterator<char>()};
-    buffer->editor.SetText(file_content);
+    // whatever comes after "###" is given as the actual ID. 
+    // this should be file paths, as they are unique, unlike file names.
+    buffer->editor_window_name = file.path().filename().string() + "###" + file.path().string();
+    buffer->editor.SetText(load_file_content(buffer->file.path()));
 
     // TODO: not sure if it should always dock? maybe only if its a brand new window, but it breaks if moved into conditional...
     DockBuilderDockWindow(buffer->editor_window_name.c_str(), DOCK_RIGHT_ID);
-    SetWindowFocus(buffer->editor_window_name.c_str());
 }
 
 void text_buffer_window(State *state, std::shared_ptr<FileTextBuffer> buffer) {
+    // find out if the window title needs to be changed
+    // this should probably be optimized...
+    if (buffer->editor.IsTextChanged() || buffer->recently_saved) {
+        if (load_file_content(buffer->file.path()) != get_editor_content(buffer->editor)) {
+            buffer->editor_window_name = buffer->file.path().filename().string() + "###" + buffer->file.path().string();
+        } else {
+            buffer->editor_window_name = buffer->file.path().filename().string() + "###" + buffer->file.path().string();
+        }
+    }
+    buffer->recently_saved = false;
+
+    // actual text buffer window
     Begin(buffer->editor_window_name.c_str());
     // TODO: SDL3 requirement? see https://github.com/ocornut/imgui/issues/8584
     // could also be necessary that this moves to line 770 of `TextEditor.cpp`
@@ -166,14 +166,14 @@ void shortcuts(State *state) {
     auto &most_recent_text_buffer = state->most_recent_text_buffer;
     if (state->most_recent_text_buffer != nullptr) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
-            save_editor_content_to_file(most_recent_text_buffer->editor, most_recent_text_buffer->file);
+            save_file_buffer_to_file(*most_recent_text_buffer);
         }
     }
 
     if (state->open_text_buffers.size() > 0) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S)) {
             for (auto &buf : state->open_text_buffers) {
-                save_editor_content_to_file(buf->editor, buf->file);
+                save_file_buffer_to_file(*buf);
             }
         }
     }

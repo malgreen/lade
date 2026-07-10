@@ -1,6 +1,5 @@
 # TODO
 
-- show if a file is not saved?
 - implement font scaling for editor
 - use MenuItemEx instead of MenuItem
 - use BeginMenuEx insteado of BeginMenu

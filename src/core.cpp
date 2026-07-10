@@ -33,15 +33,36 @@ uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uin
     return PROJECT_FILES_ITERATION_INTERVAL_MS;
 }
 
-void save_editor_content_to_file(TextEditor &editor, std::filesystem::directory_entry &file) {
-    auto file_stream = std::ofstream(file.path(), std::ofstream::trunc);
+std::string load_file_content(std::filesystem::path const &file_path) {
+    std::ifstream file_stream(file_path);
+    if (!file_stream.good()) {
+        std::cerr << "broken file stream" << std::endl;
+        return "<broken file stream>";
+    }
+    return {std::istreambuf_iterator<char>(file_stream), std::istreambuf_iterator<char>()};
+}
+
+std::string get_editor_content(TextEditor &editor) {
+    // this is necessary because .GetText() returns an extra newline
+    std::string result = editor.GetText();
+    auto newline_index = result.find_last_of('\n');
+    if (newline_index != std::string::npos) {
+        result.erase(newline_index, 1);
+    }
+    return result;
+}
+
+void save_file_buffer_to_file(FileTextBuffer &buffer) {
+    auto file_stream = std::ofstream(buffer.file.path(), std::ofstream::trunc);
     if (!file_stream.good()) {
         std::cerr << "broken file stream" << std::endl;
         return;
     }
 
-    file_stream << editor.GetText();
+    file_stream << get_editor_content(buffer.editor);
     file_stream.close();
+
+    buffer.recently_saved = true;
 }
 
 uint16_t get_target_fps() {
