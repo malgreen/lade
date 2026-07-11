@@ -163,6 +163,7 @@ void file_tree_window(State *state) {
 }
 
 void shortcuts(State *state) {
+    // saving shortcuts
     auto &most_recent_text_buffer = state->most_recent_text_buffer;
     if (state->most_recent_text_buffer != nullptr) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
@@ -171,9 +172,28 @@ void shortcuts(State *state) {
     }
 
     if (state->open_text_buffers.size() > 0) {
-        if (Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S)) {
+        if (Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
             for (auto &buf : state->open_text_buffers) {
                 save_file_buffer_to_file(*buf);
+            }
+        }
+    }
+
+    // font size shortcuts
+    // this should be expanded when a custom shortcut solution is implemented.
+    // the custom shortcut solution is necessary to use Keycodes instead of 
+    // ImGuiKeys, which are scancodes, which are not remappable...
+    {
+        static const auto change_amount = 0.1f;
+        static const auto min_scale = 0.1f;
+
+        if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_MouseWheelY, ImGuiInputFlags_RouteGlobal)) {
+    
+            auto &io = ImGui::GetIO();
+            if (io.MouseWheel > 0) {
+                state->text_buffer_font->Scale += change_amount;
+            } else if (io.MouseWheel < 0 && state->text_buffer_font->Scale > min_scale) {
+                state->text_buffer_font->Scale -= change_amount;
             }
         }
     }
