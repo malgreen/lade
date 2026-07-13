@@ -1,11 +1,15 @@
 # TODO
 
-- use MenuItemEx instead of MenuItem
-- use BeginMenuEx insteado of BeginMenu
-- implement New File and Open File
-- implement custom shortcut system:
+- implement custom shortcut/action system:
+    There should be some number of actions possible.
+    Actions should be a map from Action enum -> bool, describing whether an action has been activated
+    Shortcuts are maps of sets? of keys -> Action enum, activated the Action when pressed
     Use SDL3 keycodes instead of ImGuiKey Shortcuts, which are scancodes.
     Necessary in order to support remapping. Use SDL_GetKeyDown?
+
+- use MenuItemEx instead of MenuItem
+- use BeginMenuEx instead of BeginMenu
+- implement New File and Open File
 - remember window size
 - implement ctrl+backspace = delete word for editor
 - add licenses for dependencies

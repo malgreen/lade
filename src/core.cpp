@@ -1,10 +1,7 @@
 #include "core.h"
-#include "SDL3/SDL_timer.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <mutex>
-#include <optional>
 
 using namespace std;
 namespace fs = filesystem;
@@ -69,5 +66,34 @@ uint16_t get_target_fps() {
     // TODO: get refresh rate of monitor
     return 240;
 }
+
+std::map<Action, bool> get_default_action_map() {
+    std::map<Action, bool> result{};
+
+    // should return all usable actions
+    for (auto i = ACTION_ENUM_START + 1; i < ACTION_ENUM_END; i++) {
+        result.insert({static_cast<Action>(i), false});
+    }
+
+    return result;
+}
+
+std::map<std::set<SDL_Keycode>, Action> get_default_action_shortcuts() {
+    return {
+        // font shortcuts
+        {{SDLK_LCTRL, SDLK_PLUS}, ACTION_INCREASE_BUFFER_FONT_SIZE},
+        {{SDLK_LCTRL, SDLK_MINUS}, ACTION_DECREASE_BUFFER_FONT_SIZE},
+        {{SDLK_LCTRL, SDLK_0}, ACTION_RESET_BUFFER_FONT_SIZE},
+    };
+}
+
+bool consume_action(std::map<Action, bool> &action_map, Action action) {
+    if (!action_map.at(action)) {
+        return false;
+    }
+
+    action_map.at(action) = false;
+    return true;
+};
 
 } // namespace LADE

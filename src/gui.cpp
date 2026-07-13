@@ -91,7 +91,7 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     } else {
         buffer->file = file;
     }
-    // whatever comes after "###" is given as the actual ID. 
+    // whatever comes after "###" is given as the actual ID.
     // this should be file paths, as they are unique, unlike file names.
     buffer->editor_window_name = file.path().filename().string() + "###" + file.path().string();
     buffer->editor.SetText(load_file_content(buffer->file.path()));
@@ -180,15 +180,22 @@ void shortcuts(State *state) {
     }
 
     // font size shortcuts
-    // this should be expanded when a custom shortcut solution is implemented.
-    // the custom shortcut solution is necessary to use Keycodes instead of 
-    // ImGuiKeys, which are scancodes, which are not remappable...
     {
         static const auto change_amount = 0.1f;
         static const auto min_scale = 0.1f;
 
+        if (consume_action(state->action_map, ACTION_INCREASE_BUFFER_FONT_SIZE)) {
+            state->text_buffer_font->Scale += change_amount;
+        }
+        if (consume_action(state->action_map, ACTION_DECREASE_BUFFER_FONT_SIZE) && state->text_buffer_font->Scale > min_scale) {
+            state->text_buffer_font->Scale -= change_amount;
+        }
+        if (consume_action(state->action_map, ACTION_RESET_BUFFER_FONT_SIZE)) {
+            state->text_buffer_font->Scale = 1.0f;
+        }
+        
+        // the mouse wheel font scaling is not done through the Action system, but using Dear ImGui shortcuts instead.
         if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_MouseWheelY, ImGuiInputFlags_RouteGlobal)) {
-    
             auto &io = ImGui::GetIO();
             if (io.MouseWheel > 0) {
                 state->text_buffer_font->Scale += change_amount;

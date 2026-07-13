@@ -1,6 +1,7 @@
 #ifndef __CORE_H__
 #define __CORE_H__
 
+#include "SDL3/SDL_keycode.h"
 #include "SDL3/SDL_timer.h"
 #include "imgui.h"
 #include <TextEditor.h>
@@ -8,6 +9,7 @@
 #include <filesystem>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -27,6 +29,18 @@ struct FileTextBuffer {
     bool recently_saved;
 };
 
+enum Action {
+    ACTION_ENUM_START = -1,
+
+    ACTION_INCREASE_BUFFER_FONT_SIZE,
+    ACTION_DECREASE_BUFFER_FONT_SIZE,
+    ACTION_RESET_BUFFER_FONT_SIZE,
+
+    ACTION_ENUM_END,
+};
+// TODO: consider below
+// using ActionMap = std::map<Action, bool>;
+
 struct State {
     std::string project_name;
     std::filesystem::path project_path;
@@ -36,6 +50,8 @@ struct State {
     ImFont *text_buffer_font;
     std::vector<std::shared_ptr<FileTextBuffer>> open_text_buffers;
     std::shared_ptr<FileTextBuffer> most_recent_text_buffer;
+    std::map<Action, bool> action_map;
+    std::map<std::set<SDL_Keycode>, Action> action_shortcuts;
 };
 
 std::vector<DirectoryEntryWithChildren> iterate_directory_at_path(std::filesystem::path path);
@@ -47,6 +63,12 @@ std::string get_editor_content(TextEditor &editor);
 void save_file_buffer_to_file(FileTextBuffer &buffer);
 
 uint16_t get_target_fps();
+
+std::map<Action, bool> get_default_action_map();
+std::map<std::set<SDL_Keycode>, Action> get_default_action_shortcuts();
+
+/// Check if an action is activated, and consume it (i.e. set it to false) if it is.
+bool consume_action(std::map<Action, bool> &action_map, Action action);
 
 } // namespace LADE
 

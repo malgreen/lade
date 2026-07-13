@@ -1,6 +1,7 @@
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_filesystem.h"
 #include "SDL3/SDL_gpu.h"
+#include "SDL3/SDL_keycode.h"
 #include "SDL3/SDL_timer.h"
 #include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
@@ -83,6 +84,8 @@ int main(int argc, char *argv[]) {
         .text_buffer_font = buffer_font,
         .open_text_buffers = {},
         .most_recent_text_buffer = nullptr,
+        .action_map = LADE::get_default_action_map(),
+        .action_shortcuts = LADE::get_default_action_shortcuts(),
     }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
 
     if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
@@ -90,19 +93,20 @@ int main(int argc, char *argv[]) {
     } else {
         ImGui::StyleColorsDark();
     }
-    
+
     auto &style = ImGui::GetStyle();
     style.ScaleAllSizes(gui_scale);
     style.FontScaleDpi = gui_scale;
-    
+
     SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
     auto target_fps = LADE::get_target_fps();
     uint64_t ticks = 0, dt = 0;
     bool first_frame = true;
-    
+
+    std::set<SDL_Keycode> pressed_keys;
+
     SDL_Event event;
     bool quit = false;
-
 
     while (!quit) {
         ticks = SDL_GetTicksNS();
@@ -112,12 +116,35 @@ int main(int argc, char *argv[]) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             switch (event.type) {
             case SDL_EVENT_KEY_DOWN:
-            case SDL_EVENT_KEY_UP:
-                if (io.WantCaptureKeyboard) {
-                    // according to https://github.com/ocornut/imgui/blob/master/examples/example_sdl3_sdlgpu3/main.cpp
-                    break;
+            case SDL_EVENT_KEY_UP: {
+
+                // below is necessary according to https://github.com/ocornut/imgui/blob/master/examples/example_sdl3_sdlgpu3/main.cpp
+                // idk if it is, though...
+                // if (io.WantCaptureKeyboard) {
+                //     break;
+                // }
+
+                auto key = event.key.key;
+
+                // TODO: just to support macOS we treat left command as left control...
+                //      maybe come up with a better approach?
+                if (key == SDLK_LGUI) {
+                    key = SDLK_LCTRL;
                 }
-                break;
+
+                if (event.type == SDL_EVENT_KEY_DOWN) {
+                    pressed_keys.insert(key);
+                } else {
+                    pressed_keys.erase(key);
+                }
+
+                if (state.action_shortcuts.contains(pressed_keys)) {
+                    auto action = state.action_shortcuts.at(pressed_keys);
+                    state.action_map.at(action) = true;
+                }
+            }
+
+            break;
             case SDL_EVENT_SYSTEM_THEME_CHANGED:
                 if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
                     ImGui::StyleColorsLight();
@@ -192,7 +219,7 @@ int main(int argc, char *argv[]) {
         if (!SDL_SubmitGPUCommandBuffer(gpu_command_buffer)) {
             std::cerr << "SDL_SubmitGPUCommandBuffer error: " << SDL_GetError() << std::endl;
             return 1;
-        } 
+        }
 
         dt = SDL_GetTicksNS() - ticks;
         SDL_DelayPrecise(1'000'000'000 / target_fps - dt);

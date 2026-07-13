@@ -102,6 +102,6 @@ add_custom_target(IOSEVKA ALL
     COMMAND ${CMAKE_COMMAND} -E copy 
     ${iosevka_SOURCE_DIR}/IosevkaNerdFont-Regular.ttf
     ${PROJECT_BINARY_DIR}
-    COMMENT "Copying ArimoNerdFIosevkaNerdFontont to build..."
+    COMMENT "Copying IosevkaNerdFont to build..."
 )
 add_dependencies(LADE IOSEVKA)
