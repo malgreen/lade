@@ -62,9 +62,11 @@ void save_file_buffer_to_file(FileTextBuffer &buffer) {
     buffer.recently_saved = true;
 }
 
-uint16_t get_target_fps() {
-    // TODO: get refresh rate of monitor
-    return 240;
+uint16_t get_target_fps(SDL_Window *window) {
+    auto display_index = SDL_GetDisplayForWindow(window);
+    auto display_mode = SDL_GetCurrentDisplayMode(display_index);
+
+    return static_cast<uint16_t>(display_mode->refresh_rate);
 }
 
 std::map<Action, bool> get_default_action_map() {

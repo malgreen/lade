@@ -61,7 +61,7 @@ int main(int argc, char *argv[]) {
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     auto *gui_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "ArimoNerdFont-Regular.ttf").c_str(), 16.0f);
-    auto *buffer_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "IosevkaNerdFont-Regular.ttf").c_str());
+    auto *buffer_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "IosevkaNerdFont-Regular.ttf").c_str(), 16.0f);
 
     ImGui_ImplSDL3_InitForSDLGPU(window);
     ImGui_ImplSDLGPU3_InitInfo init_info{
@@ -99,7 +99,7 @@ int main(int argc, char *argv[]) {
     style.FontScaleDpi = gui_scale;
 
     SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
-    auto target_fps = LADE::get_target_fps();
+    auto target_fps = LADE::get_target_fps(window);
     uint64_t ticks = 0, dt = 0;
     bool first_frame = true;
 
@@ -142,9 +142,12 @@ int main(int argc, char *argv[]) {
                     auto action = state.action_shortcuts.at(pressed_keys);
                     state.action_map.at(action) = true;
                 }
+                break;
             }
+            case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+                target_fps = LADE::get_target_fps(window);
+                break;
 
-            break;
             case SDL_EVENT_SYSTEM_THEME_CHANGED:
                 if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
                     ImGui::StyleColorsLight();

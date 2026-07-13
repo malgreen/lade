@@ -3,6 +3,7 @@
 
 #include "SDL3/SDL_keycode.h"
 #include "SDL3/SDL_timer.h"
+#include "SDL3/SDL_video.h"
 #include "imgui.h"
 #include <TextEditor.h>
 #include <cstdint>
@@ -62,7 +63,7 @@ std::string load_file_content(std::filesystem::path const &file_path);
 std::string get_editor_content(TextEditor &editor);
 void save_file_buffer_to_file(FileTextBuffer &buffer);
 
-uint16_t get_target_fps();
+uint16_t get_target_fps(SDL_Window *window);
 
 std::map<Action, bool> get_default_action_map();
 std::map<std::set<SDL_Keycode>, Action> get_default_action_shortcuts();

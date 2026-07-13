@@ -1,12 +1,6 @@
 # TODO
 
-- implement custom shortcut/action system:
-    There should be some number of actions possible.
-    Actions should be a map from Action enum -> bool, describing whether an action has been activated
-    Shortcuts are maps of sets? of keys -> Action enum, activated the Action when pressed
-    Use SDL3 keycodes instead of ImGuiKey Shortcuts, which are scancodes.
-    Necessary in order to support remapping. Use SDL_GetKeyDown?
-
+- change GUI scaling display is changed or scaling for a display has changed
 - use MenuItemEx instead of MenuItem
 - use BeginMenuEx instead of BeginMenu
 - implement New File and Open File
