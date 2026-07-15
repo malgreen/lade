@@ -100,20 +100,25 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     DockBuilderDockWindow(buffer->editor_window_name.c_str(), DOCK_RIGHT_ID);
 }
 
-void text_buffer_window(State *state, std::shared_ptr<FileTextBuffer> buffer) {
-    // find out if the window title needs to be changed
-    // this should probably be optimized...
+bool text_buffer_window(State *state, std::shared_ptr<FileTextBuffer> buffer) {
+    // find out if the file has unsaved changes. should be more optimized...
     if (buffer->editor.IsTextChanged() || buffer->recently_saved) {
         if (load_file_content(buffer->file.path()) != get_editor_content(buffer->editor)) {
-            buffer->editor_window_name = buffer->file.path().filename().string() + "###" + buffer->file.path().string();
+            buffer->unsaved_changes = true;
         } else {
-            buffer->editor_window_name = buffer->file.path().filename().string() + "###" + buffer->file.path().string();
+            buffer->unsaved_changes = false;
         }
+        buffer->recently_saved = false;
     }
-    buffer->recently_saved = false;
 
+    ImGuiWindowFlags window_flags = 0;
+    if (buffer->unsaved_changes) {
+        window_flags |= ImGuiWindowFlags_UnsavedDocument;
+    }
+
+    bool open = true;
     // actual text buffer window
-    Begin(buffer->editor_window_name.c_str());
+    Begin(buffer->editor_window_name.c_str(), &open, window_flags);
     // TODO: SDL3 requirement? see https://github.com/ocornut/imgui/issues/8584
     // could also be necessary that this moves to line 770 of `TextEditor.cpp`
     auto &f = ImGui::GetCurrentContext()->PlatformImeData;
@@ -128,6 +133,58 @@ void text_buffer_window(State *state, std::shared_ptr<FileTextBuffer> buffer) {
         state->most_recent_text_buffer = buffer;
     }
     End();
+    return open;
+}
+
+void text_buffers(State *state) {
+    static const char *modal_name = "Save changes?"; // also used as window ID for the modal
+    static int modal_buffer_index = -1;              // index of the to-be-closed buffer in the array
+
+    // creating all the individual tabs (windows). if a text buffer window returns false, it means it is trying to be closed.
+    for (auto i = 0; i < state->open_text_buffers.size(); i++) {
+        if (!text_buffer_window(state, state->open_text_buffers.at(i))) {
+            std::cout << state->most_recent_text_buffer->file << std::endl;
+            if (state->open_text_buffers.at(i)->unsaved_changes) {
+                OpenPopup(modal_name);
+                modal_buffer_index = i;
+            } else {
+                state->open_text_buffers.erase(state->open_text_buffers.begin() + i);
+                state->most_recent_text_buffer = nullptr;
+            }
+        }
+    }
+
+    // the modal for closing a file which has unsaved changes
+    SetNextWindowPos(GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (BeginPopupModal(modal_name, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        assert(modal_buffer_index > -1 && modal_buffer_index < state->open_text_buffers.size());
+
+        Text("You are trying to close a file which contains unsaved changes.\nDo you want to save the changes before closing the file?");
+        Separator();
+
+        if (Button("Yes")) {
+            save_file_buffer_to_file(*state->open_text_buffers.at(modal_buffer_index));
+            state->open_text_buffers.erase(state->open_text_buffers.begin() + modal_buffer_index);
+            state->most_recent_text_buffer = nullptr;
+            modal_buffer_index = -1;
+            CloseCurrentPopup();
+        }
+        SameLine();
+        if (Button("No")) {
+            state->open_text_buffers.erase(state->open_text_buffers.begin() + modal_buffer_index);
+            state->most_recent_text_buffer = nullptr;
+            modal_buffer_index = -1;
+            CloseCurrentPopup();
+        }
+        SameLine();
+        if (Button("Cancel")) {
+            modal_buffer_index = -1;
+            CloseCurrentPopup();
+        }
+        SetItemDefaultFocus();
+
+        EndPopup();
+    }
 }
 
 void file_tree_entry(State *state, DirectoryEntryWithChildren &directory_entry) {
@@ -163,7 +220,7 @@ void file_tree_window(State *state) {
 }
 
 void shortcuts(State *state) {
-    // saving shortcuts
+    // saving shortcuts - TODO: use Action system
     auto &most_recent_text_buffer = state->most_recent_text_buffer;
     if (state->most_recent_text_buffer != nullptr) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
@@ -193,7 +250,7 @@ void shortcuts(State *state) {
         if (consume_action(state->action_map, ACTION_RESET_BUFFER_FONT_SIZE)) {
             state->text_buffer_font->Scale = 1.0f;
         }
-        
+
         // the mouse wheel font scaling is not done through the Action system, but using Dear ImGui shortcuts instead.
         if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_MouseWheelY, ImGuiInputFlags_RouteGlobal)) {
             auto &io = ImGui::GetIO();
@@ -215,9 +272,7 @@ void gui(State *state) {
 
     file_tree_window(state);
 
-    for (auto &open_text_buffer : state->open_text_buffers) {
-        text_buffer_window(state, open_text_buffer);
-    }
+    text_buffers(state);
 
     if (SHOW_DEMO) {
         ShowDemoWindow();

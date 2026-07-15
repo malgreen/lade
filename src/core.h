@@ -28,6 +28,7 @@ struct FileTextBuffer {
     TextEditor editor;
     std::string editor_window_name; // TODO: maybe change to c string?
     bool recently_saved;
+    bool unsaved_changes;
 };
 
 enum Action {
@@ -49,6 +50,7 @@ struct State {
     std::mutex project_files_mutex;
     ImFont *gui_font;
     ImFont *text_buffer_font;
+    ImGuiStyle unscaled_style;
     std::vector<std::shared_ptr<FileTextBuffer>> open_text_buffers;
     std::shared_ptr<FileTextBuffer> most_recent_text_buffer;
     std::map<Action, bool> action_map;
@@ -64,6 +66,7 @@ std::string get_editor_content(TextEditor &editor);
 void save_file_buffer_to_file(FileTextBuffer &buffer);
 
 uint16_t get_target_fps(SDL_Window *window);
+void apply_style_and_scaling(SDL_Window *window, ImGuiStyle unscaled_style);
 
 std::map<Action, bool> get_default_action_map();
 std::map<std::set<SDL_Keycode>, Action> get_default_action_shortcuts();

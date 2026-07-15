@@ -21,10 +21,9 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // TODO: remember dimensions between launches
-    auto gui_scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
-    auto window_width = static_cast<int>(gui_scale * 1280);
-    auto window_height = static_cast<int>(gui_scale * 720);
+    // TODO: remember dimensions between launches. maybe at first launch, just launch fullscreen?
+    auto window_width = static_cast<int>(1280);
+    auto window_height = static_cast<int>(720);
 
     auto *window = SDL_CreateWindow("LADE", window_width, window_height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (window == nullptr) {
@@ -82,21 +81,21 @@ int main(int argc, char *argv[]) {
         .project_files = LADE::iterate_directory_at_path(cur_path),
         .gui_font = gui_font,
         .text_buffer_font = buffer_font,
+        .unscaled_style = {},
         .open_text_buffers = {},
         .most_recent_text_buffer = nullptr,
         .action_map = LADE::get_default_action_map(),
         .action_shortcuts = LADE::get_default_action_shortcuts(),
     }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
 
+    // TODO: temporary. settings should contain style.
     if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
-        ImGui::StyleColorsLight();
+        ImGui::StyleColorsLight(&state.unscaled_style);
     } else {
-        ImGui::StyleColorsDark();
+        ImGui::StyleColorsDark(&state.unscaled_style);
     }
 
-    auto &style = ImGui::GetStyle();
-    style.ScaleAllSizes(gui_scale);
-    style.FontScaleDpi = gui_scale;
+    LADE::apply_style_and_scaling(window, state.unscaled_style);
 
     SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
     auto target_fps = LADE::get_target_fps(window);
@@ -145,18 +144,22 @@ int main(int argc, char *argv[]) {
                 break;
             }
             case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
-                target_fps = LADE::get_target_fps(window);
+                target_fps = LADE::get_target_fps(window); // TODO should also be done if display refresh rate
+                LADE::apply_style_and_scaling(window, state.unscaled_style);
                 break;
-
+            case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+                LADE::apply_style_and_scaling(window, state.unscaled_style);
+                break;
             case SDL_EVENT_SYSTEM_THEME_CHANGED:
                 if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
-                    ImGui::StyleColorsLight();
+                    ImGui::StyleColorsLight(&state.unscaled_style);
                 } else {
-                    ImGui::StyleColorsDark();
+                    ImGui::StyleColorsDark(&state.unscaled_style);
                 }
                 for (auto &buf : state.open_text_buffers) {
                     buf->editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
                 }
+                LADE::apply_style_and_scaling(window, state.unscaled_style);
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 quit = event.window.windowID == SDL_GetWindowID(window);

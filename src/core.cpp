@@ -1,4 +1,5 @@
 #include "core.h"
+#include "imgui_internal.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -63,10 +64,25 @@ void save_file_buffer_to_file(FileTextBuffer &buffer) {
 }
 
 uint16_t get_target_fps(SDL_Window *window) {
-    auto display_index = SDL_GetDisplayForWindow(window);
-    auto display_mode = SDL_GetCurrentDisplayMode(display_index);
+    auto display_mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
 
     return static_cast<uint16_t>(display_mode->refresh_rate);
+}
+
+
+/// The idea is that we need to apply scaling to a fresh style due to the `ScaleAllSizes` function being "lossy".
+/// This means that we need an unscaled copy of whatever style we are using in order to apply scaling.
+/// (enables us to react to monitor changes or DPI changes)
+void apply_style_and_scaling(SDL_Window *window, ImGuiStyle unscaled_style) {
+
+    auto gui_scale = SDL_GetDisplayContentScale(SDL_GetDisplayForWindow(window));
+    
+    ImGuiStyle scaled_style = unscaled_style;
+    
+    scaled_style.ScaleAllSizes(gui_scale);
+    scaled_style.FontScaleDpi = gui_scale;
+
+    ImGui::GetCurrentContext()->Style = scaled_style;
 }
 
 std::map<Action, bool> get_default_action_map() {
