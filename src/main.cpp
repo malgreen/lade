@@ -14,6 +14,9 @@
 #include "core.h"
 #include "gui.h"
 
+const auto SWAPCHAIN_COMPOSITION = SDL_GPU_SWAPCHAINCOMPOSITION_SDR;
+const auto PRESENT_MODE = SDL_GPU_PRESENTMODE_IMMEDIATE;
+
 int main(int argc, char *argv[]) {
     // === init === //
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -49,7 +52,7 @@ int main(int argc, char *argv[]) {
         std::cerr << "SDL_ClaimWindowForGPUDevice error: " << SDL_GetError() << std::endl;
         return 1;
     }
-    if (!SDL_SetGPUSwapchainParameters(gpu_device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_MAILBOX)) {
+    if (!SDL_SetGPUSwapchainParameters(gpu_device, window, SWAPCHAIN_COMPOSITION, PRESENT_MODE)) {
         std::cerr << "SDL_SetGPUSwapchainParameters error: " << SDL_GetError() << std::endl;
         return 1;
     } // TODO: is it the best presentmode for a GUI application? either VSync or Mailbox + Framerate cap
@@ -67,8 +70,8 @@ int main(int argc, char *argv[]) {
         .Device = gpu_device,
         .ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(gpu_device, window),
         .MSAASamples = SDL_GPU_SAMPLECOUNT_1,
-        .SwapchainComposition = SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
-        .PresentMode = SDL_GPU_PRESENTMODE_MAILBOX,
+        .SwapchainComposition = SWAPCHAIN_COMPOSITION,
+        .PresentMode = PRESENT_MODE,
     };
     ImGui_ImplSDLGPU3_Init(&init_info);
 
