@@ -51,8 +51,8 @@ struct State {
     ImFont *gui_font;
     ImFont *text_buffer_font;
     ImGuiStyle unscaled_style;
-    std::vector<std::shared_ptr<FileTextBuffer>> open_text_buffers;
-    std::shared_ptr<FileTextBuffer> most_recent_text_buffer;
+    std::vector<FileTextBuffer> open_text_buffers;
+    FileTextBuffer* most_recent_text_buffer; // because we are not allowed to use std::optional<T&>...
     std::map<Action, bool> action_map;
     std::map<std::set<SDL_Keycode>, Action> action_shortcuts;
 };

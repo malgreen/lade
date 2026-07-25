@@ -160,7 +160,7 @@ int main(int argc, char *argv[]) {
                     ImGui::StyleColorsDark(&state.unscaled_style);
                 }
                 for (auto &buf : state.open_text_buffers) {
-                    buf->editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
+                    buf.editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
                 }
                 LADE::apply_style_and_scaling(window, state.unscaled_style);
                 break;

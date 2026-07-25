@@ -27,25 +27,25 @@ static bool SHOW_DEMO = false;
 void menu_bar(State *state) {
     // ImGui::GetIO();
     if (BeginMainMenuBar()) {
-        if (BeginMenu("File")) {
-            if (MenuItem("New File", "Ctrl+N")) {
+        if (BeginMenuEx("File", "")) { // TODO: BeginMenuEx does not show the icon?
+            if (MenuItemEx("New File", "", "Ctrl+N")) {
                 std::cout << "hello" << std::endl;
             }
-            if (MenuItem("Open File", "Ctrl+O")) {
+            if (MenuItemEx("Open File", "", "Ctrl+O")) {
                 std::cout << "hello" << std::endl;
             }
             auto &most_recent_text_buffer = state->most_recent_text_buffer;
-            if (MenuItem("Save File", "Ctrl+S", false, most_recent_text_buffer != nullptr)) {
+            if (MenuItemEx("Save File", "", "Ctrl+S", false, most_recent_text_buffer != nullptr)) {
                 save_file_buffer_to_file(*most_recent_text_buffer);
             }
-            if (MenuItem("Save All", "Ctrl+Shift+S", false, state->open_text_buffers.size() > 0)) {
+            if (MenuItemEx("Save All", "", "Ctrl+Shift+S", false, state->open_text_buffers.size() > 0)) {
                 for (auto &buf : state->open_text_buffers) {
-                    save_file_buffer_to_file(*buf);
+                    save_file_buffer_to_file(buf);
                 }
             }
             EndMenu();
         }
-        if (BeginMenu("Tools")) {
+        if (BeginMenuEx("Tools", "")) {
             // if (MenuItem("ImGuiDemo")) {
             if (MenuItemEx("ImGuiDemo", "")) {
                 SHOW_DEMO = !SHOW_DEMO;
@@ -62,12 +62,12 @@ void menu_bar(State *state) {
 void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     static const bool TABS = true;
 
-    std::shared_ptr<FileTextBuffer> buffer = nullptr;
+    FileTextBuffer *buffer = nullptr;
 
     // no matter what, we should just look if there is an existing buffer for same file. if one is found, just set focus to it.
     for (auto &buf : state->open_text_buffers) {
-        if (buf->file == file) {
-            buffer = buf;
+        if (buf.file == file) {
+            buffer = &buf;
             break;
         }
     }
@@ -78,16 +78,14 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
 
     // if we are not using tabs, use the first buffer from the list of open buffers
     if (!TABS) {
-        buffer = state->open_text_buffers.size() > 0 ? state->open_text_buffers.front() : nullptr;
+        buffer = state->open_text_buffers.size() > 0 ? &state->open_text_buffers.front() : nullptr;
     }
 
     if (buffer == nullptr) { // i.e. there are no open text editors, or we are not using tabs
         auto editor = TextEditor();
         editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
-        buffer = std::make_shared<FileTextBuffer>();
-        buffer->file = file;
-        buffer->editor = editor;
-        state->open_text_buffers.push_back(buffer);
+        state->open_text_buffers.push_back({.file = file, .editor = std::move(editor)}); // TODO: i think std::move makes sense here?
+        buffer = &state->open_text_buffers.back();
     } else {
         buffer->file = file;
     }
@@ -100,25 +98,25 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     DockBuilderDockWindow(buffer->editor_window_name.c_str(), DOCK_RIGHT_ID);
 }
 
-bool text_buffer_window(State *state, std::shared_ptr<FileTextBuffer> buffer) {
+bool text_buffer_window(State *state, FileTextBuffer &buffer) {
     // find out if the file has unsaved changes. should be more optimized...
-    if (buffer->editor.IsTextChanged() || buffer->recently_saved) {
-        if (load_file_content(buffer->file.path()) != get_editor_content(buffer->editor)) {
-            buffer->unsaved_changes = true;
+    if (buffer.editor.IsTextChanged() || buffer.recently_saved) {
+        if (load_file_content(buffer.file.path()) != get_editor_content(buffer.editor)) {
+            buffer.unsaved_changes = true;
         } else {
-            buffer->unsaved_changes = false;
+            buffer.unsaved_changes = false;
         }
-        buffer->recently_saved = false;
+        buffer.recently_saved = false;
     }
 
     ImGuiWindowFlags window_flags = 0;
-    if (buffer->unsaved_changes) {
+    if (buffer.unsaved_changes) {
         window_flags |= ImGuiWindowFlags_UnsavedDocument;
     }
 
     bool open = true;
     // actual text buffer window
-    Begin(buffer->editor_window_name.c_str(), &open, window_flags);
+    Begin(buffer.editor_window_name.c_str(), &open, window_flags);
     // TODO: SDL3 requirement? see https://github.com/ocornut/imgui/issues/8584
     // could also be necessary that this moves to line 770 of `TextEditor.cpp`
     auto &f = ImGui::GetCurrentContext()->PlatformImeData;
@@ -127,10 +125,10 @@ bool text_buffer_window(State *state, std::shared_ptr<FileTextBuffer> buffer) {
     // end SDL3 requirement
 
     PushFont(state->text_buffer_font);
-    buffer->editor.Render(buffer->editor_window_name.c_str());
+    buffer.editor.Render(buffer.editor_window_name.c_str());
     PopFont();
-    if (IsWindowFocused() || buffer->editor.HasSelection()) {
-        state->most_recent_text_buffer = buffer;
+    if (IsWindowFocused() || buffer.editor.HasSelection()) {
+        state->most_recent_text_buffer = &buffer;
     }
     End();
     return open;
@@ -143,8 +141,8 @@ void text_buffers(State *state) {
     // creating all the individual tabs (windows). if a text buffer window returns false, it means it is trying to be closed.
     for (auto i = 0; i < state->open_text_buffers.size(); i++) {
         if (!text_buffer_window(state, state->open_text_buffers.at(i))) {
-            std::cout << state->most_recent_text_buffer->file << std::endl;
-            if (state->open_text_buffers.at(i)->unsaved_changes) {
+            // std::cout << state->most_recent_text_buffer->file << std::endl;
+            if (state->open_text_buffers.at(i).unsaved_changes) {
                 OpenPopup(modal_name);
                 modal_buffer_index = i;
             } else {
@@ -163,7 +161,7 @@ void text_buffers(State *state) {
         Separator();
 
         if (Button("Yes")) {
-            save_file_buffer_to_file(*state->open_text_buffers.at(modal_buffer_index));
+            save_file_buffer_to_file(state->open_text_buffers.at(modal_buffer_index));
             state->open_text_buffers.erase(state->open_text_buffers.begin() + modal_buffer_index);
             state->most_recent_text_buffer = nullptr;
             modal_buffer_index = -1;
@@ -231,7 +229,7 @@ void shortcuts(State *state) {
     if (state->open_text_buffers.size() > 0) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
             for (auto &buf : state->open_text_buffers) {
-                save_file_buffer_to_file(*buf);
+                save_file_buffer_to_file(buf);
             }
         }
     }

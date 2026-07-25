@@ -1,12 +1,12 @@
 # TODO
 
-- use MenuItemEx instead of MenuItem
-- use BeginMenuEx instead of BeginMenu
 - implement New File and Open File
     probably means that buffer.file should be optional?
 - implement Open Folder
     project path should be optional. if there is not project path, don't show file tree.
     Open Folder should just set the project path.
+- add icons to file tree (use regex, i.e. \*.cpp or \*compose.yml, or just a simple C++ string `ends_with`)
+- implement renaming files and folders
 - remember window size
 - implement ctrl+backspace = delete word for editor
 - add licenses for dependencies
@@ -15,7 +15,6 @@
 - set up a decent way to create custom LanguageDefinitions (for syntax highlighting)
     bascially, we just need to instantiate objects of type `TextEditor::LanguageDefinition`
 - add terminal (see [ImGui Terminal](https://github.com/nealmick/ImGui-Terminal))
-- add icons to file tree (use regex, i.e. \*.cpp or \*compose.yml)
 - use modifiers to control scaling (?)
 
 ## Backlog
