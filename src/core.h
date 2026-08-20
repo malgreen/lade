@@ -24,9 +24,9 @@ struct DirectoryEntryWithChildren {
 };
 
 struct FileTextBuffer {
-    std::filesystem::directory_entry file;
     TextEditor editor;
     std::string editor_window_name; // TODO: maybe change to c string?
+    std::optional<std::filesystem::directory_entry> file;
     bool recently_saved;
     bool unsaved_changes;
 };
@@ -61,9 +61,9 @@ std::vector<DirectoryEntryWithChildren> iterate_directory_at_path(std::filesyste
 
 uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uint32_t interval);
 
-std::string load_file_content(std::filesystem::path const &file_path);
 std::string get_editor_content(TextEditor &editor);
-void save_file_buffer_to_file(FileTextBuffer &buffer);
+std::string load_file_to_string(std::filesystem::path const &file_path);
+void save_string_to_file(std::string input, const std::filesystem::path &file_path);
 
 uint16_t get_target_fps(SDL_Window *window);
 void apply_style_and_scaling(SDL_Window *window, ImGuiStyle unscaled_style);

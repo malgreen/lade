@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <iostream>
 #include <mutex>
+#include <optional>
 
 using namespace ImGui;
 namespace fs = std::filesystem;
@@ -24,6 +25,16 @@ static ImGuiID DOCK_RIGHT_ID = 0;     // set during layout()
 
 static bool SHOW_DEMO = false;
 
+void save_buffer_content(FileTextBuffer &buffer) {
+    // TODO: just check if buffer.file != nullopt and create a file sort of thing before continuing?
+    if (auto file = buffer.file) {
+        save_string_to_file(get_editor_content(buffer.editor), file->path());
+        buffer.recently_saved = true;
+    } else {
+        // TODO: some sort of popup?
+    }
+}
+
 void menu_bar(State *state) {
     // ImGui::GetIO();
     if (BeginMainMenuBar()) {
@@ -36,11 +47,11 @@ void menu_bar(State *state) {
             }
             auto &most_recent_text_buffer = state->most_recent_text_buffer;
             if (MenuItemEx("Save File", "", "Ctrl+S", false, most_recent_text_buffer != nullptr)) {
-                save_file_buffer_to_file(*most_recent_text_buffer);
+                save_buffer_content(*most_recent_text_buffer);
             }
             if (MenuItemEx("Save All", "", "Ctrl+Shift+S", false, state->open_text_buffers.size() > 0)) {
                 for (auto &buf : state->open_text_buffers) {
-                    save_file_buffer_to_file(buf);
+                    save_buffer_content(buf);
                 }
             }
             EndMenu();
@@ -84,15 +95,16 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
     if (buffer == nullptr) { // i.e. there are no open text editors, or we are not using tabs
         auto editor = TextEditor();
         editor.SetPalette(SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT ? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
-        state->open_text_buffers.push_back({.file = file, .editor = std::move(editor)}); // TODO: i think std::move makes sense here?
+        state->open_text_buffers.push_back({.editor = std::move(editor), .file = file}); // TODO: i think std::move makes sense here?
         buffer = &state->open_text_buffers.back();
     } else {
         buffer->file = file;
     }
     // whatever comes after "###" is given as the actual ID.
     // this should be file paths, as they are unique, unlike file names.
+    // TODO: i don't think it is necessary to check buffer.file because this function assumes that the file input is valid 
     buffer->editor_window_name = file.path().filename().string() + "###" + file.path().string();
-    buffer->editor.SetText(load_file_content(buffer->file.path()));
+    buffer->editor.SetText(load_file_to_string(buffer->file->path()));
 
     // TODO: not sure if it should always dock? maybe only if its a brand new window, but it breaks if moved into conditional...
     DockBuilderDockWindow(buffer->editor_window_name.c_str(), DOCK_RIGHT_ID);
@@ -100,8 +112,9 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
 
 bool text_buffer_window(State *state, FileTextBuffer &buffer) {
     // find out if the file has unsaved changes. should be more optimized...
-    if (buffer.editor.IsTextChanged() || buffer.recently_saved) {
-        if (load_file_content(buffer.file.path()) != get_editor_content(buffer.editor)) {
+    // TODO: idk about this unpacking in the if statement...
+    if (auto file = buffer.file; buffer.editor.IsTextChanged() || buffer.recently_saved) {
+        if (load_file_to_string(buffer.file->path()) != get_editor_content(buffer.editor)) {
             buffer.unsaved_changes = true;
         } else {
             buffer.unsaved_changes = false;
@@ -161,7 +174,8 @@ void text_buffers(State *state) {
         Separator();
 
         if (Button("Yes")) {
-            save_file_buffer_to_file(state->open_text_buffers.at(modal_buffer_index));
+            auto &buffer = state->open_text_buffers.at(modal_buffer_index);
+            save_buffer_content(buffer);
             state->open_text_buffers.erase(state->open_text_buffers.begin() + modal_buffer_index);
             state->most_recent_text_buffer = nullptr;
             modal_buffer_index = -1;
@@ -222,14 +236,14 @@ void shortcuts(State *state) {
     auto &most_recent_text_buffer = state->most_recent_text_buffer;
     if (state->most_recent_text_buffer != nullptr) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
-            save_file_buffer_to_file(*most_recent_text_buffer);
+            save_buffer_content(*most_recent_text_buffer);
         }
     }
 
     if (state->open_text_buffers.size() > 0) {
         if (Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, ImGuiInputFlags_RouteGlobal)) {
             for (auto &buf : state->open_text_buffers) {
-                save_file_buffer_to_file(buf);
+                save_buffer_content(buf);
             }
         }
     }

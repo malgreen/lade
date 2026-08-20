@@ -1,6 +1,6 @@
 # TODO
 
-- implement New File and Open File
+- implement New File and Open File <DOING>
     probably means that buffer.file should be optional?
 - implement Open Folder
     project path should be optional. if there is not project path, don't show file tree.
