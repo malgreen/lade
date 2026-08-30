@@ -26,17 +26,21 @@ struct DirectoryEntryWithChildren {
 struct FileTextBuffer {
     TextEditor editor;
     std::string editor_window_name; // TODO: maybe change to c string?
+    ImGuiID editor_id;
     std::optional<std::filesystem::directory_entry> file;
     bool recently_saved;
     bool unsaved_changes;
 };
 
-enum Action {
+enum Action { // TODO: use `enum class` :)
     ACTION_ENUM_START = -1,
 
     ACTION_INCREASE_BUFFER_FONT_SIZE,
     ACTION_DECREASE_BUFFER_FONT_SIZE,
     ACTION_RESET_BUFFER_FONT_SIZE,
+    ACTION_NEW_FILE,
+    ACTION_SAVE_FILE,
+    ACTION_SAVE_ALL_FILES,
 
     ACTION_ENUM_END,
 };
@@ -44,6 +48,7 @@ enum Action {
 // using ActionMap = std::map<Action, bool>;
 
 struct State {
+    SDL_Window *main_window;
     std::string project_name;
     std::filesystem::path project_path;
     std::vector<DirectoryEntryWithChildren> project_files;

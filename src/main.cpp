@@ -79,6 +79,7 @@ int main(int argc, char *argv[]) {
 
     auto cur_path = std::filesystem::current_path();
     LADE::State state{
+        .main_window = window,
         .project_name = cur_path.filename().string(),
         .project_path = cur_path,
         .project_files = LADE::iterate_directory_at_path(cur_path),
