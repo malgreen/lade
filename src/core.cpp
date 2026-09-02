@@ -101,6 +101,7 @@ std::map<std::set<SDL_Keycode>, Action> get_default_action_shortcuts() {
         {{SDLK_LCTRL, SDLK_MINUS}, ACTION_DECREASE_BUFFER_FONT_SIZE},
         {{SDLK_LCTRL, SDLK_0}, ACTION_RESET_BUFFER_FONT_SIZE},
         {{SDLK_LCTRL, SDLK_N}, ACTION_NEW_FILE},
+        {{SDLK_LCTRL, SDLK_O}, ACTION_OPEN_FILE},
     };
 }
 

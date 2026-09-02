@@ -1,11 +1,12 @@
 # TODO
 
-- implement New File and Open File <DOING>
-    probably means that buffer.file should be optional?
 - implement Open Folder
     project path should be optional. if there is not project path, don't show file tree.
     Open Folder should just set the project path.
 - add icons to file tree (use regex, i.e. \*.cpp or \*compose.yml, or just a simple C++ string `ends_with`)
+- use a fork of ImGuiColorTextEdit
+    possibly: [this one](https://github.com/goossens/ImGuiColorTextEdit)
+        also has LSP example?
 - implement renaming files and folders
 - remember window size
 - implement ctrl+backspace = delete word for editor

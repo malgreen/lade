@@ -41,6 +41,7 @@ enum Action { // TODO: use `enum class` :)
     ACTION_NEW_FILE,
     ACTION_SAVE_FILE,
     ACTION_SAVE_ALL_FILES,
+    ACTION_OPEN_FILE,
 
     ACTION_ENUM_END,
 };

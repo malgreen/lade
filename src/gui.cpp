@@ -62,7 +62,7 @@ void save_buffer_content(State *state, FileTextBuffer &buffer) {
         save_string_to_file(get_editor_content(buffer.editor), file->path());
         buffer.recently_saved = true;
     } else {
-        SDL_ShowSaveFileDialog(save_file_callback, &buffer, state->main_window, static_cast<const SDL_DialogFileFilter *>(save_file_filters), 1, (state->project_path / "untitled.txt").string().c_str());
+        SDL_ShowSaveFileDialog(save_file_callback, &buffer, state->main_window, static_cast<const SDL_DialogFileFilter *>(save_file_filters), SDL_arraysize(save_file_filters), (state->project_path / "untitled.txt").string().c_str());
     }
 }
 
@@ -74,7 +74,8 @@ void menu_bar(State *state) {
                 state->action_map.at(ACTION_NEW_FILE) = true;
             }
             if (MenuItemEx("Open File", "", "Ctrl+O")) {
-                std::cout << "hello" << std::endl;
+                // std::cout << "hello" << std::endl;
+                state->action_map.at(ACTION_OPEN_FILE) = true;
             }
             auto &most_recent_text_buffer = state->most_recent_text_buffer;
             if (MenuItemEx("Save File", "", "Ctrl+S", false, most_recent_text_buffer != nullptr)) {
@@ -287,10 +288,38 @@ void file_tree_window(State *state) {
     EndChild();
 }
 
+static void SDLCALL open_file_callback(void *userdata, const char *const *filelist, int filter) {
+    if (!filelist) {
+        std::cout << "SDL error: " << SDL_GetError() << std::endl;
+        return;
+    } else if (!*filelist) {
+        std::cout << "no file path returned from dialog" << std::endl;
+        return;
+    }
+
+    auto *state = static_cast<State *>(userdata);
+    // auto files = static_cast<const **char[]>(filelist);
+    int i = 0;
+    while (filelist[i] != nullptr) {
+        auto file = fs::directory_entry(filelist[i]);
+        get_text_buffer_for_file(state, file);
+        i++;
+    }
+}
+
+static const SDL_DialogFileFilter open_file_filters[] = {{"All files", "*"}};
+
+void open_file(State *state) { SDL_ShowOpenFileDialog(open_file_callback, state, state->main_window, static_cast<const SDL_DialogFileFilter *>(open_file_filters), SDL_arraysize(open_file_filters), state->project_path.string().c_str(), true); }
+
+
 void actions(State *state) {
     if (consume_action(state->action_map, ACTION_NEW_FILE)) {
         // we want to create a new file.
         untitled_text_buffer(state);
+    }
+
+    if (consume_action(state->action_map, ACTION_OPEN_FILE)) {
+        open_file(state);
     }
 }
 
