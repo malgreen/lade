@@ -62,7 +62,14 @@ void save_buffer_content(State *state, FileTextBuffer &buffer) {
         save_string_to_file(get_editor_content(buffer.editor), file->path());
         buffer.recently_saved = true;
     } else {
-        SDL_ShowSaveFileDialog(save_file_callback, &buffer, state->main_window, static_cast<const SDL_DialogFileFilter *>(save_file_filters), SDL_arraysize(save_file_filters), (state->project_path / "untitled.txt").string().c_str());
+        //TODO: improve optional usage...
+        auto start_path = get_project_or_home_directory(state);
+        if (!start_path) {
+            return;
+        }
+        start_path.emplace(start_path.value_or("/") / "untitled.txt");
+        
+        SDL_ShowSaveFileDialog(save_file_callback, &buffer, state->main_window, static_cast<const SDL_DialogFileFilter *>(save_file_filters), SDL_arraysize(save_file_filters), start_path.value().string().c_str());
     }
 }
 
@@ -278,10 +285,13 @@ void file_tree_entry(State *state, DirectoryEntryWithChildren &directory_entry) 
 }
 
 void file_tree_window(State *state) {
+    if (!state->project) {
+        return;
+    }
     Begin(WINDOW_FILE_TREE);
     {
-        std::lock_guard lock(state->project_files_mutex);
-        for (auto &directory_entry : state->project_files) {
+        std::lock_guard lock(state->project->project_files_mutex);
+        for (auto &directory_entry : state->project->project_files) {
             file_tree_entry(state, directory_entry);
         }
     }
@@ -309,7 +319,13 @@ static void SDLCALL open_file_callback(void *userdata, const char *const *fileli
 
 static const SDL_DialogFileFilter open_file_filters[] = {{"All files", "*"}};
 
-void open_file(State *state) { SDL_ShowOpenFileDialog(open_file_callback, state, state->main_window, static_cast<const SDL_DialogFileFilter *>(open_file_filters), SDL_arraysize(open_file_filters), state->project_path.string().c_str(), true); }
+void open_file(State *state) { 
+    auto start_path = get_project_or_home_directory(state);
+    if (!start_path) {
+        return;
+    }
+    SDL_ShowOpenFileDialog(open_file_callback, state, state->main_window, static_cast<const SDL_DialogFileFilter *>(open_file_filters), SDL_arraysize(open_file_filters), start_path.value_or("/").string().c_str(), true); 
+}
 
 
 void actions(State *state) {

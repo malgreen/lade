@@ -77,12 +77,8 @@ int main(int argc, char *argv[]) {
 
     // === main loop === //
 
-    auto cur_path = std::filesystem::current_path();
     LADE::State state{
         .main_window = window,
-        .project_name = cur_path.filename().string(),
-        .project_path = cur_path,
-        .project_files = LADE::iterate_directory_at_path(cur_path),
         .gui_font = gui_font,
         .text_buffer_font = buffer_font,
         .unscaled_style = {},
@@ -90,7 +86,13 @@ int main(int argc, char *argv[]) {
         .most_recent_text_buffer = nullptr,
         .action_map = LADE::get_default_action_map(),
         .action_shortcuts = LADE::get_default_action_shortcuts(),
-    }; // TODO: path should not just be current path. Maybe $HOME if no args, and otherwise args?
+        
+    }; 
+
+    //TODO: only for debug purposes...
+    //      otherwise check for CLI arguments (i.e. .. or  ~/Projects/lade)?
+    //      probably also need to make it fork at some point     
+    LADE::change_project(&state, std::filesystem::current_path());
 
     // TODO: temporary. settings should contain style.
     if (SDL_GetSystemTheme() == SDL_SYSTEM_THEME_LIGHT) {
@@ -101,7 +103,6 @@ int main(int argc, char *argv[]) {
 
     LADE::apply_style_and_scaling(window, state.unscaled_style);
 
-    SDL_TimerID project_files_iteration_timer = SDL_AddTimer(LADE::PROJECT_FILES_ITERATION_INTERVAL_MS, LADE::project_files_iteration_callback, &state);
     auto target_fps = LADE::get_target_fps(window);
     uint64_t ticks = 0, dt = 0;
     bool first_frame = true;
@@ -236,7 +237,9 @@ int main(int argc, char *argv[]) {
     }
 
     // === cleanup === //
-    SDL_RemoveTimer(project_files_iteration_timer);
+    if (state.project) {
+        SDL_RemoveTimer(state.project->project_files_iteration_timer);
+    }
 
     SDL_WaitForGPUIdle(gpu_device);
     ImGui_ImplSDL3_Shutdown();

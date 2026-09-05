@@ -48,17 +48,22 @@ enum Action { // TODO: use `enum class` :)
 // TODO: consider below
 // using ActionMap = std::map<Action, bool>;
 
-struct State {
-    SDL_Window *main_window;
+struct Project {
     std::string project_name;
     std::filesystem::path project_path;
     std::vector<DirectoryEntryWithChildren> project_files;
     std::mutex project_files_mutex;
+    SDL_TimerID project_files_iteration_timer;
+};
+
+struct State {
+    SDL_Window *main_window;
+    std::optional<Project> project;
     ImFont *gui_font;
     ImFont *text_buffer_font;
     ImGuiStyle unscaled_style;
     std::vector<FileTextBuffer> open_text_buffers;
-    FileTextBuffer* most_recent_text_buffer; // because we are not allowed to use std::optional<T&>...
+    FileTextBuffer *most_recent_text_buffer; // because we are not allowed to use std::optional<T&>...
     std::map<Action, bool> action_map;
     std::map<std::set<SDL_Keycode>, Action> action_shortcuts;
 };
@@ -70,6 +75,8 @@ uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uin
 std::string get_editor_content(TextEditor &editor);
 std::string load_file_to_string(std::filesystem::path const &file_path);
 void save_string_to_file(std::string input, const std::filesystem::path &file_path);
+std::optional<std::filesystem::path>get_project_or_home_directory(State *state);
+void change_project(State *state, const std::filesystem::path &project_path);
 
 uint16_t get_target_fps(SDL_Window *window);
 void apply_style_and_scaling(SDL_Window *window, ImGuiStyle unscaled_style);
