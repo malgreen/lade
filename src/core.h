@@ -42,6 +42,7 @@ enum Action { // TODO: use `enum class` :)
     ACTION_SAVE_FILE,
     ACTION_SAVE_ALL_FILES,
     ACTION_OPEN_FILE,
+    ACTION_OPEN_DIRECTORY,
 
     ACTION_ENUM_END,
 };
@@ -75,7 +76,7 @@ uint32_t project_files_iteration_callback(void *state, SDL_TimerID timer_id, uin
 std::string get_editor_content(TextEditor &editor);
 std::string load_file_to_string(std::filesystem::path const &file_path);
 void save_string_to_file(std::string input, const std::filesystem::path &file_path);
-std::optional<std::filesystem::path>get_project_or_home_directory(State *state);
+std::optional<std::filesystem::path> get_project_or_home_directory(State *state);
 void change_project(State *state, const std::filesystem::path &project_path);
 
 uint16_t get_target_fps(SDL_Window *window);

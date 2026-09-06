@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 
 using namespace std;
 namespace fs = filesystem;
@@ -67,10 +68,12 @@ void save_string_to_file(std::string input, const std::filesystem::path &file_pa
     file_stream.close();
 }
 
-std::optional<std::filesystem::path>get_project_or_home_directory(State *state) {
+std::optional<std::filesystem::path> get_project_or_home_directory(State *state) {
     auto starting_path = "/";
     if (state->project) {
-        starting_path = (state->project->project_path / "").string().c_str();
+        // NOTE: below is ugly but necessary to get rid of Clang warning
+        auto appended_path_string = (state->project->project_path / "").string();
+        starting_path = appended_path_string.c_str();
     } else {
         starting_path = SDL_GetUserFolder(SDL_FOLDER_HOME);
         if (starting_path == nullptr) {
@@ -83,10 +86,9 @@ std::optional<std::filesystem::path>get_project_or_home_directory(State *state) 
 
 void change_project(State *state, const fs::path &project_path) {
     if (state->project) {
-        // TODO: will this work? because it is freed right after... 
-        state->project->project_files_mutex.lock(); 
+        std::lock_guard lock(state->project->project_files_mutex);
+        state->project.reset();
     }
-    state->project.reset();
     state->project.emplace();
     state->project->project_name = project_path.filename().string();
     state->project->project_path = project_path;
@@ -100,16 +102,15 @@ uint16_t get_target_fps(SDL_Window *window) {
     return static_cast<uint16_t>(display_mode->refresh_rate);
 }
 
-
 /// The idea is that we need to apply scaling to a fresh style due to the `ScaleAllSizes` function being "lossy".
 /// This means that we need an unscaled copy of whatever style we are using in order to apply scaling.
 /// (enables us to react to monitor changes or DPI changes)
 void apply_style_and_scaling(SDL_Window *window, ImGuiStyle unscaled_style) {
 
     auto gui_scale = SDL_GetDisplayContentScale(SDL_GetDisplayForWindow(window));
-    
+
     ImGuiStyle scaled_style = unscaled_style;
-    
+
     scaled_style.ScaleAllSizes(gui_scale);
     scaled_style.FontScaleDpi = gui_scale;
 
@@ -135,6 +136,7 @@ std::map<std::set<SDL_Keycode>, Action> get_default_action_shortcuts() {
         {{SDLK_LCTRL, SDLK_0}, ACTION_RESET_BUFFER_FONT_SIZE},
         {{SDLK_LCTRL, SDLK_N}, ACTION_NEW_FILE},
         {{SDLK_LCTRL, SDLK_O}, ACTION_OPEN_FILE},
+        {{SDLK_LCTRL, SDLK_LSHIFT, SDLK_O}, ACTION_OPEN_DIRECTORY},
     };
 }
 

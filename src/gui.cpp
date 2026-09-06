@@ -62,17 +62,18 @@ void save_buffer_content(State *state, FileTextBuffer &buffer) {
         save_string_to_file(get_editor_content(buffer.editor), file->path());
         buffer.recently_saved = true;
     } else {
-        //TODO: improve optional usage...
+        // TODO: improve optional usage...
         auto start_path = get_project_or_home_directory(state);
         if (!start_path) {
             return;
         }
         start_path.emplace(start_path.value_or("/") / "untitled.txt");
-        
+
         SDL_ShowSaveFileDialog(save_file_callback, &buffer, state->main_window, static_cast<const SDL_DialogFileFilter *>(save_file_filters), SDL_arraysize(save_file_filters), start_path.value().string().c_str());
     }
 }
 
+// NOTE: icons mainly use `nf-fa-*`, i.e. NerdFont FontAwesome icons
 void menu_bar(State *state) {
     // ImGui::GetIO();
     if (BeginMainMenuBar()) {
@@ -80,10 +81,16 @@ void menu_bar(State *state) {
             if (MenuItemEx("New File", "", "Ctrl+N")) {
                 state->action_map.at(ACTION_NEW_FILE) = true;
             }
+
+            Separator();
             if (MenuItemEx("Open File", "", "Ctrl+O")) {
-                // std::cout << "hello" << std::endl;
                 state->action_map.at(ACTION_OPEN_FILE) = true;
             }
+            if (MenuItemEx("Open Directory", "", "Ctrl+Shift+O")) {
+                state->action_map.at(ACTION_OPEN_DIRECTORY) = true;
+            }
+
+            Separator();
             auto &most_recent_text_buffer = state->most_recent_text_buffer;
             if (MenuItemEx("Save File", "", "Ctrl+S", false, most_recent_text_buffer != nullptr)) {
                 save_buffer_content(state, *most_recent_text_buffer);
@@ -319,14 +326,34 @@ static void SDLCALL open_file_callback(void *userdata, const char *const *fileli
 
 static const SDL_DialogFileFilter open_file_filters[] = {{"All files", "*"}};
 
-void open_file(State *state) { 
+void open_file(State *state) {
     auto start_path = get_project_or_home_directory(state);
     if (!start_path) {
         return;
     }
-    SDL_ShowOpenFileDialog(open_file_callback, state, state->main_window, static_cast<const SDL_DialogFileFilter *>(open_file_filters), SDL_arraysize(open_file_filters), start_path.value_or("/").string().c_str(), true); 
+    SDL_ShowOpenFileDialog(open_file_callback, state, state->main_window, static_cast<const SDL_DialogFileFilter *>(open_file_filters), SDL_arraysize(open_file_filters), start_path.value_or("/").string().c_str(), true);
 }
 
+static void SDLCALL open_directory_callback(void *userdata, const char *const *filelist, int filter) {
+    if (!filelist) {
+        std::cout << "SDL error: " << SDL_GetError() << std::endl;
+        return;
+    } else if (!*filelist) {
+        std::cout << "INFO: no directory path returned from dialog" << std::endl;
+        return;
+    }
+
+    auto *state = static_cast<State *>(userdata);
+    change_project(state, *filelist);
+}
+
+void open_directory(State *state) {
+    auto start_path = get_project_or_home_directory(state);
+    if (!start_path) {
+        return;
+    }
+    SDL_ShowOpenFolderDialog(open_directory_callback, state, state->main_window, start_path.value_or("/").string().c_str(), false);
+}
 
 void actions(State *state) {
     if (consume_action(state->action_map, ACTION_NEW_FILE)) {
@@ -336,6 +363,9 @@ void actions(State *state) {
 
     if (consume_action(state->action_map, ACTION_OPEN_FILE)) {
         open_file(state);
+    }
+    if (consume_action(state->action_map, ACTION_OPEN_DIRECTORY)) {
+        open_directory(state);
     }
 }
 

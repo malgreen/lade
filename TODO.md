@@ -1,11 +1,12 @@
 # TODO
 
-- implement Open Folder <DOING>
+- serialize state (for each project)
 
-    project path should be optional.
-    if there is not project path, don't show file tree.
-    Open Folder should just set the project path.
-    *STATUS*: project path is now optional, now the action should be implemented
+    use folders in appdata
+    remember key points of state (open windows, etc.)
+    save imgui.ini and state for each specific project
+    state should be different for each project
+    there should be a nullproject used when project is nullopt so open tabs are remembered between sessions
 
 - add icons to file tree (use regex, i.e. \*.cpp or \*compose.yml, or just a simple C++ string `ends_with`)
 
