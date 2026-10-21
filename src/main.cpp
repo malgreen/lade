@@ -15,7 +15,12 @@
 #include "gui.h"
 
 const auto SWAPCHAIN_COMPOSITION = SDL_GPU_SWAPCHAINCOMPOSITION_SDR;
-const auto PRESENT_MODE = SDL_GPU_PRESENTMODE_IMMEDIATE;
+// TODO: supported presentmode differs by platform
+//       ideal setup:
+//          Linux:   VSYNC
+//          macOS:   VSYNC
+//          Windows: Immediate
+const auto PRESENT_MODE = SDL_GPU_PRESENTMODE_VSYNC;
 
 int main(int argc, char *argv[]) {
     // === init === //

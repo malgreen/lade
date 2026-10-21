@@ -1,19 +1,33 @@
 # TODO
 
-- serialize state (for each project)
+Tasks are just `##` sections... removed when finished.
 
-    use folders in appdata
-    remember key points of state (open windows, etc.)
-    save imgui.ini and state for each specific project
-    state should be different for each project
-    there should be a nullproject used when project is nullopt so open tabs are remembered between sessions
+## State Serialization
 
-- add icons to file tree (use regex, i.e. \*.cpp or \*compose.yml, or just a simple C++ string `ends_with`)
+use folders in appdata
+remember key points of state (open windows, etc.)
+save imgui.ini and state for each specific project
+state should be different for each project
+there should be a nullproject used when project is nullopt so open tabs are remembered between sessions
 
-- use a fork of ImGuiColorTextEdit
 
-    possibly: [this one](https://github.com/goossens/ImGuiColorTextEdit)
-    also has LSP example?
+## File Tree Icons
+
+add icons to file tree
+i.e. \*.cpp or \*compose.yml
+maybe just C++ `ends_with`
+
+
+## use ImGuiColorTextEdit fork
+
+use a fork of ImGuiColorTextEdit
+possibly: [this one](https://github.com/goossens/ImGuiColorTextEdit)
+also has LSP example?
+
+
+## File/Directory renaming
+
+rename stuf
 
 - implement renaming files and folders
 
@@ -34,8 +48,10 @@
 
 - use modifiers to control scaling (?)
 
-## Backlog
+# Backlog
 
 - separate into functions (init_sdl, init_imgui, exit)
 
 - (maybe) use [SDL3 main callbacks](https://wiki.libsdl.org/SDL3/README-main-functions)
+
+- embed font resource in executable (e.g. with CMake Resource Compiler - see [this](https://caiorss.github.io/C-Cpp-Notes/resources-executable.html))
