@@ -13,7 +13,6 @@ add_executable(LADE
     src/main.cpp
     src/gui.cpp
     src/core.cpp
-    src/core/serialization.cpp
 )
 
 
