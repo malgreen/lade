@@ -8,6 +8,7 @@
 #include <TextEditor.h>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <set>

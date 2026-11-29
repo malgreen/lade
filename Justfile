@@ -9,6 +9,10 @@ build: config
 run: build
     ./build/LADE
 
-[unix]
-clean-all:
+[windows]
+run: build
+    ./build/LADE.exe
+
+clean:
     rm -rf build/
+

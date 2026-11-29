@@ -68,7 +68,7 @@ int main(int argc, char *argv[]) {
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     auto *gui_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "ArimoNerdFont-Regular.ttf").c_str(), 16.0f);
-    auto *buffer_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "IosevkaNerdFont-Regular.ttf").c_str(), 16.0f);
+    auto *buffer_font = io.Fonts->AddFontFromFileTTF((std::string(SDL_GetBasePath()) += "CommitMonoNerdFont-Regular.otf").c_str(), 16.0f);
 
     ImGui_ImplSDL3_InitForSDLGPU(window);
     ImGui_ImplSDLGPU3_InitInfo init_info{
@@ -91,12 +91,12 @@ int main(int argc, char *argv[]) {
         .most_recent_text_buffer = nullptr,
         .action_map = LADE::get_default_action_map(),
         .action_shortcuts = LADE::get_default_action_shortcuts(),
-        
-    }; 
+
+    };
 
     //TODO: only for debug purposes...
     //      otherwise check for CLI arguments (i.e. .. or  ~/Projects/lade)?
-    //      probably also need to make it fork at some point     
+    //      probably also need to make it fork at some point
     LADE::change_project(&state, std::filesystem::current_path());
 
     // TODO: temporary. settings should contain style.

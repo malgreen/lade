@@ -184,7 +184,7 @@ void get_text_buffer_for_file(State *state, fs::directory_entry &file) {
 
 bool text_buffer_window(State *state, FileTextBuffer &buffer) {
     // find out if the file has unsaved changes. should be more optimized...
-    if (buffer.file != std::nullopt && (buffer.editor.IsTextChanged() || buffer.recently_saved)) {
+    if (buffer.file != std::nullopt && (buffer.recently_saved)) {
         if (load_file_to_string(buffer.file->path()) != get_editor_content(buffer.editor)) {
             buffer.unsaved_changes = true;
         } else {
@@ -211,7 +211,7 @@ bool text_buffer_window(State *state, FileTextBuffer &buffer) {
     PushFont(state->text_buffer_font);
     buffer.editor.Render(buffer.editor_window_name.c_str());
     PopFont();
-    if (IsWindowFocused() || buffer.editor.HasSelection()) {
+    if (IsWindowFocused() /*|| buffer.editor.CursorHasSelection()*/) {
         state->most_recent_text_buffer = &buffer;
     }
     End();

@@ -18,23 +18,20 @@ i.e. \*.cpp or \*compose.yml
 maybe just C++ `ends_with`
 
 
-## use ImGuiColorTextEdit fork
-
-use a fork of ImGuiColorTextEdit
-possibly: [this one](https://github.com/goossens/ImGuiColorTextEdit)
-also has LSP example?
-
-
 ## File/Directory renaming
 
 rename stuf
 
 
+## don't use ImGuiColorTextEdit keyboard bindings
+
+instead, set up custom bindings with the action map
+"Ctrl -" also crashes right now due to `Function::toggleComments`
+
+
 # Backlog
 
 - implement ctrl+backspace = delete word for editor
-
-- add licenses for dependencies (ideally point to the license file of the dep, i.e. SDL/LICENSE.txt)
 
 - decide how to deal with opening/saving files... it could be smarter to have a constantly loaded stream of a file, and then write to it? or maybe just autosave...
 
